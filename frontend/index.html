@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MetricFlow Studio · 全栈数据策略与 AI 问数工作台</title>
+  <link rel="stylesheet" href="/static/styles.css?v=4">
+</head>
+<body>
+<div class="app-shell">
+  <!-- Dark Navy Sidebar (MetricFlow Resume Web Style) -->
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-6"/></svg>
+      </span>
+      <div class="brand-text">
+        <strong>MetricFlow Studio</strong>
+        <small>数据策略与 AI 分析工作台</small>
+      </div>
+    </div>
+
+    <div class="ws-box">
+      <label class="ws-label" for="ws-select">当前项目工作区</label>
+      <select id="ws-select" class="ws-select">
+        <option value="REES46 电商双月案例">REES46 电商双月案例</option>
+        <option value="短视频搜推联动策略">短视频搜推联动策略</option>
+        <option value="全部项目汇总">全部项目汇总</option>
+      </select>
+    </div>
+
+    <div class="nav-scroll">
+      <p class="nav-group-label">总览</p>
+      <nav class="nav-group">
+        <button class="nav" data-page="workbench" aria-current="page">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>策略工作台</span>
+          <b class="nav-badge warn" id="nav-alert-badge">3</b>
+        </button>
+      </nav>
+
+      <p class="nav-group-label">分析与诊断</p>
+      <nav class="nav-group">
+        <button class="nav" data-page="diagnose">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span>转化诊断台</span>
+          <b class="nav-badge warn" id="nav-win-badge">2</b>
+        </button>
+        <button class="nav" data-page="structure">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span>留存与结构</span>
+        </button>
+        <button class="nav" data-page="growth">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31"/><path d="M14 9.3V2"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/></svg>
+          <span>人群与 A/B 实验</span>
+        </button>
+      </nav>
+
+      <p class="nav-group-label">协同与沉淀</p>
+      <nav class="nav-group">
+        <button class="nav" data-page="tasks">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 4v16"/></svg>
+          <span>任务看板与排期</span>
+          <b class="nav-badge" id="nav-task-badge">7</b>
+        </button>
+        <button class="nav" data-page="docs">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>报告与方案中心</span>
+        </button>
+        <button class="nav" data-page="knowledge">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>口径与知识库</span>
+        </button>
+      </nav>
+
+      <p class="nav-group-label">智能引擎</p>
+      <nav class="nav-group">
+        <button class="nav" data-page="chatbi">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>
+          <span>AI 问数助手</span>
+          <b class="nav-badge ai">ChatBI</b>
+        </button>
+        <button class="nav" data-page="eval">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>AI 评测与 Bad Case</span>
+          <b class="nav-badge">120题</b>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-note">
+      <div class="sidebar-status"><i class="dot"></i><span>DuckDB + FastAPI 在线</span></div>
+      <strong>warehouse.duckdb · 16 表</strong>
+      <small>1.10 亿日志聚合 · SQLite 持久化</small>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <strong id="crumb-title">策略工作台</strong>
+        <span class="topbar-sep">/</span>
+        <span class="topbar-sub" id="crumb-ws">REES46 电商双月案例</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn ghost sm" type="button" id="btn-open-csv">导入 CSV</button>
+        <button class="btn secondary sm" type="button" id="btn-gen-report">一键生成诊断快报</button>
+        <button class="btn primary sm" type="button" id="btn-open-new-task">+ 新建排查/实验单</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- ==================== 1. 策略工作台 (Clean Morandi Executive Overview) ==================== -->
+      <section id="page-workbench" class="screen">
+        <div class="hero-banner">
+          <div>
+            <h1>让每一次数据异动，都有清晰的归因与策略闭环。</h1>
+            <p>1.1 亿级 DuckDB 数仓诊断 · Python A/B 统计实验 · 策略看板 · ChatBI 自然语言取数</p>
+          </div>
+          <div class="hero-actions">
+            <button class="btn hero-white" type="button" id="hero-new-task">+ 新建任务</button>
+            <button class="btn hero-light" type="button" data-goto="chatbi">AI 问数助手</button>
+          </div>
+        </div>
+
+        <!-- 4 Executive KPI Cards -->
+        <div class="grid-4" id="wb-kpis"></div>
+
+        <!-- Row 1: Actionable Alerts + Today's Todos -->
+        <div class="grid-2-wide">
+          <section class="card">
+            <div class="card-head">
+              <h2>异动告警与业务提问</h2>
+              <button class="btn ghost sm" type="button" data-goto="diagnose">进入转化诊断 →</button>
+            </div>
+            <div class="feed-list" id="wb-alerts"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>今日待办</h2>
+              <small>勾选实时保存</small>
+            </div>
+            <div class="feed-list" id="wb-todos"></div>
+          </section>
+        </div>
+
+        <!-- Row 2: Active Tasks Summary + Priority & Progress -->
+        <div class="grid-2-wide">
+          <section class="card">
+            <div class="card-head">
+              <h2>重点推进任务</h2>
+              <button class="btn ghost sm" type="button" data-goto="tasks">查看全部看板与排期 →</button>
+            </div>
+            <div class="table-wrap" id="wb-active-tasks"></div>
+          </section>
+
+          <section class="card" style="display:grid;gap:18px;align-content:start;">
+            <div>
+              <div class="card-head" style="margin-bottom:12px;">
+                <h2>任务优先级分布</h2>
+                <small>按 P0 / P1 / P2 统计</small>
+              </div>
+              <div id="wb-priority-chart"></div>
+            </div>
+            <div style="border-top:1px solid var(--line-soft);padding-top:14px;">
+              <div class="card-head" style="margin-bottom:10px;">
+                <h2>核心模块进度</h2>
+              </div>
+              <div id="wb-module-progress" style="display:grid;gap:10px;"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== 2. 转化诊断台 ==================== -->
+      <section id="page-diagnose" class="screen" hidden>
+        <div class="toolbar-card">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="presets">
+              <button class="preset-btn active" data-preset="nov">11 月全月</button>
+              <button class="preset-btn" data-preset="anomaly">异常聚焦 (11/12–11/18)</button>
+              <button class="preset-btn" data-preset="oct">10 月基期</button>
+              <button class="preset-btn" data-preset="all">双月全部</button>
+            </div>
+            <input type="date" id="diag-start" class="input" style="width:140px" value="2019-11-01">
+            <span style="color:var(--muted)">至</span>
+            <input type="date" id="diag-end" class="input" style="width:140px" value="2019-11-30">
+            <button class="btn secondary sm" id="diag-apply">应用</button>
+          </div>
+          <label class="toggle-chip">
+            <input type="checkbox" id="diag-exclude" checked>
+            <span>排除异常段 (11/14–11/17) 重算</span>
+          </label>
+        </div>
+
+        <div class="grid-4" id="diag-kpis"></div>
+
+        <div class="alert-strip" id="diag-alert-strip">
+          <div>
+            <span class="tag amber">自动检出</span>
+            <strong id="diag-headline" style="margin-left:8px;"></strong>
+            <small id="diag-subline" style="margin-left:8px;"></small>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn secondary sm" id="diag-to-task">转为排查单</button>
+          </div>
+        </div>
+
+        <div class="grid-2-wide">
+          <section class="card">
+            <div class="card-head">
+              <h2>金额增长拆解（DuckDB `amount_bridge`）</h2>
+              <span class="tag gray">顺序替换法</span>
+            </div>
+            <div id="diag-bridge-chart"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>同会话有序加购转化漏斗</h2>
+              <span class="tag indigo" id="diag-scope-tag">已排除 11/14–17</span>
+            </div>
+            <div id="diag-funnel"></div>
+          </section>
+        </div>
+
+        <div class="grid-2-wide">
+          <section class="card">
+            <div class="card-head">
+              <h2>分时转化热力图（11/12–11/18 UTC 整点）</h2>
+              <small>黄色格子 = 有加购零购买采集空窗</small>
+            </div>
+            <div id="diag-heatmap" class="heatmap-grid"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>自动检测异常窗口</h2>
+              <span class="tag amber" id="diag-win-count">2 处</span>
+            </div>
+            <div id="diag-windows" class="feed-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== 3. 留存与结构 ==================== -->
+      <section id="page-structure" class="screen" hidden>
+        <div class="grid-3" id="ret-kpis"></div>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>新客队列留存趋势（严格过滤 `observable = TRUE`）</h2>
+            <span class="tag green">D1 / D7 加权留存口径</span>
+          </div>
+          <div id="ret-chart"></div>
+        </section>
+
+        <div class="toolbar-card">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <strong>品类与品牌结构下钻</strong>
+            <select id="struct-month" class="select" style="width:140px;">
+              <option value="2019-11-01">2019 年 11 月</option>
+              <option value="2019-10-01">2019 年 10 月</option>
+            </select>
+            <input id="struct-search" class="input" style="width:240px;" placeholder="搜索品类或品牌 (如 electronics / apple)">
+            <button class="btn secondary sm" id="struct-filter-btn">查询 DuckDB</button>
+          </div>
+          <small>实时查询 19,122 行 `product_kpi` 表</small>
+        </div>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head"><h2>Top 品类表现</h2><span class="tag gray">按记录金额降序</span></div>
+            <div class="table-wrap" id="struct-cats"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Top 品牌表现</h2><span class="tag gray">按记录金额降序</span></div>
+            <div class="table-wrap" id="struct-brands"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== 4. 人群与 A/B 实验 ==================== -->
+      <section id="page-growth" class="screen" hidden>
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head">
+              <h2>RFM + K-means 用户分层（697,470 历史买家）</h2>
+              <span class="tag indigo">DuckDB `segments_summary`</span>
+            </div>
+            <div class="table-wrap" id="growth-segments"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>LightGBM 购买意愿 · SHAP 特征归因</h2>
+              <span class="tag green" id="growth-auc-tag">ROC-AUC 0.784 · Top10% Lift 4.37x</span>
+            </div>
+            <div id="growth-shap" style="display:grid;gap:9px;"></div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head">
+              <h2>A/B 实验样本量测算器（Python 统计引擎）</h2>
+              <span class="tag indigo">双侧 Z 检验</span>
+            </div>
+            <div class="grid-2" style="margin-bottom:12px;">
+              <div><label class="field-label">基线转化率 (如 0.05)</label><input class="input" id="ab-base" type="number" step="0.005" value="0.05"></div>
+              <div><label class="field-label">最小可检测提升 MDE (如 0.01)</label><input class="input" id="ab-mde" type="number" step="0.002" value="0.01"></div>
+              <div><label class="field-label">显著性水平 α</label><input class="input" id="ab-alpha" type="number" step="0.01" value="0.05"></div>
+              <div><label class="field-label">统计功效 1 - β</label><input class="input" id="ab-power" type="number" step="0.05" value="0.80"></div>
+              <div><label class="field-label">预计日均总进组流量</label><input class="input" id="ab-traffic" type="number" step="100" value="1200"></div>
+              <div style="display:flex;align-items:flex-end;"><button class="btn primary" style="width:100%;" id="ab-calc-sample">计算样本量</button></div>
+            </div>
+            <div id="ab-sample-out" class="card" style="background:var(--surface-alt);"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>A/B 显著性检验 &amp; SRM 分流校验</h2>
+              <span class="tag green">1:1 卡方校验</span>
+            </div>
+            <div class="grid-2" style="margin-bottom:12px;">
+              <div><label class="field-label">对照组样本量</label><input class="input" id="sig-cn" type="number" value="8158"></div>
+              <div><label class="field-label">对照组转化人数</label><input class="input" id="sig-cc" type="number" value="408"></div>
+              <div><label class="field-label">实验组样本量</label><input class="input" id="sig-tn" type="number" value="8164"></div>
+              <div><label class="field-label">实验组转化人数</label><input class="input" id="sig-tc" type="number" value="498"></div>
+            </div>
+            <button class="btn primary" style="width:100%;margin-bottom:12px;" id="ab-calc-sig">运行显著性与 SRM 检验</button>
+            <div id="ab-sig-out" class="card" style="background:var(--surface-alt);"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== 5. 任务看板与排期 ==================== -->
+      <section id="page-tasks" class="screen" hidden>
+        <div class="toolbar-card">
+          <div class="presets">
+            <button class="preset-btn active" data-task-view="kanban">看板视图</button>
+            <button class="preset-btn" data-task-view="list">列表视图</button>
+            <button class="preset-btn" data-task-view="gantt">排期甘特图</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="task-search" class="input" style="width:220px;" placeholder="搜索任务标题或编号...">
+            <button class="btn primary sm" id="tasks-new-btn">+ 新建任务</button>
+          </div>
+        </div>
+
+        <div id="tasks-kanban-wrap" class="kanban"></div>
+        <div id="tasks-list-wrap" class="card table-wrap" hidden></div>
+        <div id="tasks-gantt-wrap" class="card" hidden></div>
+      </section>
+
+      <!-- ==================== 6. 报告与方案中心 ==================== -->
+      <section id="page-docs" class="screen" hidden>
+        <div class="split-layout">
+          <section class="card" style="display:grid;gap:10px;">
+            <div class="card-head" style="margin-bottom:4px;">
+              <h2>文档目录</h2>
+              <button class="btn primary sm" id="doc-new-btn">+ 新建</button>
+            </div>
+            <button class="btn secondary sm" id="doc-gen-live-btn" style="width:100%;">⚡ 基于 DuckDB 实时生成快报</button>
+            <div id="doc-list" style="display:grid;gap:8px;"></div>
+          </section>
+
+          <section class="card" id="doc-detail-card">
+            <div class="card-head">
+              <div>
+                <h2 id="doc-view-title">选择左侧文档查看</h2>
+                <small id="doc-view-meta"></small>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <select id="doc-status-sel" class="select" style="width:110px;padding:5px 8px;">
+                  <option value="draft">草稿</option>
+                  <option value="review">评审中</option>
+                  <option value="approved">已定稿</option>
+                </select>
+                <button class="btn secondary sm" id="doc-toggle-edit">编辑</button>
+                <button class="btn primary sm" id="doc-download-md">导出 .md</button>
+              </div>
+            </div>
+            <div id="doc-preview" class="doc-preview"></div>
+            <div id="doc-editor-wrap" hidden style="display:grid;gap:10px;">
+              <textarea id="doc-editor" class="textarea" style="min-height:380px;font-family:ui-monospace,Consolas,monospace;"></textarea>
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button class="btn secondary sm" id="doc-cancel-edit">取消</button>
+                <button class="btn primary sm" id="doc-save-edit">保存修改</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== 7. 口径与知识库 ==================== -->
+      <section id="page-knowledge" class="screen" hidden>
+        <div class="split-layout">
+          <section class="card" style="display:grid;gap:8px;">
+            <h2 style="font-size:0.96rem;margin-bottom:6px;">知识分类</h2>
+            <div id="kb-filters" style="display:grid;gap:6px;"></div>
+            <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);">
+              <small>数据来源：动态解析 <code>semantic/metrics.yaml</code> 语义层与分析 SOP</small>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>指标口径与数仓字典</h2>
+              <input id="kb-search" class="input" style="width:260px;" placeholder="搜索口径、表名、字段或避坑规则...">
+            </div>
+            <div class="table-wrap" id="kb-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== 8. AI 问数助手 (ChatBI) ==================== -->
+      <section id="page-chatbi" class="screen" hidden>
+        <div class="chat-layout">
+          <section class="card" style="display:grid;gap:12px;">
+            <div class="card-head" style="margin-bottom:0;">
+              <h2>ChatBI 配置</h2>
+              <span class="tag indigo" id="chatbi-mode-tag">离线语义演示</span>
+            </div>
+            <div>
+              <label class="field-label">Agent 策略版本</label>
+              <select id="chatbi-version" class="select">
+                <option value="V2">V2 · 剪枝 + 口径RAG + 自修复 (82.5%)</option>
+                <option value="V1">V1 · Schema剪枝 + 口径RAG (79.2%)</option>
+                <option value="V0">V0 · 基线裸表 Prompt (45.8%)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">DeepSeek / OpenAI API Key（可选）</label>
+              <input id="chatbi-apikey" class="input" type="password" placeholder="留空则走离线语义+真实DuckDB">
+              <small style="display:block;margin-top:4px;">不填 Key 也能点击下方问题或直接输入 <code>SELECT ...</code> 实时查 DuckDB。</small>
+            </div>
+            <div>
+              <label class="field-label">热门业务提问（点击即查）</label>
+              <div id="chatbi-presets" style="display:grid;gap:7px;"></div>
+            </div>
+          </section>
+
+          <section class="card chat-box">
+            <div class="card-head" style="margin-bottom:0;">
+              <div>
+                <h2>MetricFlow ChatBI · 业务口径感知取数</h2>
+                <small>自动执行 Schema 剪枝与只读 SQL 沙箱校验，杜绝写操作与口径幻觉</small>
+              </div>
+              <button class="btn ghost sm" id="chatbi-clear">清空对话</button>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+              <div class="msg">
+                <div class="msg-meta"><span class="tag indigo">MetricFlow ChatBI</span><span>就绪 · 连接 warehouse.duckdb (16 表)</span></div>
+                <div>你好！你可以点击左侧任意业务问题，或者直接输入自然语言（配置 DeepSeek Key 后支持任意自由提问），也可以直接输入只读 <code>SELECT</code> SQL 查数仓。</div>
+              </div>
+            </div>
+            <form id="chatbi-form" class="chat-input-bar">
+              <input id="chatbi-input" class="input" placeholder="例如：剔除 11/14–11/17 采集空窗后，11 月加购转化率回升到多少？">
+              <button class="btn primary" type="submit" id="chatbi-send">发送查询</button>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== 9. AI 评测与 Bad Case 看板 (120 题消融实测) ==================== -->
+      <section id="page-eval" class="screen" hidden>
+        <div class="grid-4" id="eval-kpis"></div>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head">
+              <h2>V0 → V1 → V2 消融实验（L1–L4 分层准确率）</h2>
+              <span class="tag indigo" id="eval-model-tag">deepseek-chat · 120题</span>
+            </div>
+            <div class="table-wrap" id="eval-tier-table"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Bad Case 归因收敛对比（V0 vs V2）</h2>
+              <span class="tag green">空结果过滤错误 26 → 0</span>
+            </div>
+            <div id="eval-badcases" style="display:grid;gap:11px;"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>120 题逐题对比（点击行打开 V0 vs V2 SQL 对比抽屉）</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="eval-tier-sel" class="select" style="width:160px;">
+                <option value="all">全部难度层</option>
+                <option value="L1_single_table">L1 单表聚合</option>
+                <option value="L2_multi_table">L2 多表环比</option>
+                <option value="L3_metric_pitfall">L3 口径陷阱</option>
+                <option value="L4_diagnosis_attribution">L4 异动归因</option>
+              </select>
+              <select id="eval-status-sel" class="select" style="width:150px;">
+                <option value="all">全部题目</option>
+                <option value="v2_fixed">V2 成功修复 (V0错→V2对)</option>
+                <option value="v2_wrong">V2 剩余错题 (21题)</option>
+                <option value="v2_pass">V2 通过题目</option>
+              </select>
+              <input id="eval-search" class="input" style="width:200px;" placeholder="搜索题号或关键词...">
+            </div>
+          </div>
+          <div class="table-wrap" id="eval-cases-table"></div>
+        </section>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Modal: Create New Task -->
+<div id="modal-task" class="backdrop" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h3>新建排查 / 策略任务单</h3>
+      <button class="btn ghost sm" data-close-modal="modal-task">✕</button>
+    </div>
+    <form id="form-new-task">
+      <div class="modal-body">
+        <div><label class="field-label">任务标题 *</label><input class="input" name="title" required placeholder="例如：排查电子品类高客单价带加购流失"></div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">任务类型</label>
+            <select class="select" name="category">
+              <option>异动排查</option><option>归因分析</option><option>A/B 实验</option><option>策略落地</option><option>数据基建</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">优先级</label>
+            <select class="select" name="priority">
+              <option value="P0">P0 · 紧急</option><option value="P1" selected>P1 · 高</option><option value="P2">P2 · 中</option><option value="P3">P3 · 低</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">当前阶段</label>
+            <select class="select" name="status">
+              <option value="todo">待排查</option><option value="diagnosing">归因中</option><option value="experiment">实验中</option><option value="done">已上线</option>
+            </select>
+          </div>
+          <div><label class="field-label">关联指标口径</label><input class="input" name="linked_metric" placeholder="如：cart_to_buy_pct"></div>
+        </div>
+        <div class="grid-2">
+          <div><label class="field-label">开始日期</label><input class="input" type="date" name="start_date" value="2026-12-18"></div>
+          <div><label class="field-label">目标截止日期</label><input class="input" type="date" name="end_date" value="2026-12-28"></div>
+        </div>
+        <div><label class="field-label">详细描述与排查假设</label><textarea class="textarea" name="description" placeholder="写明数据异常现象、假设与预期交付物..."></textarea></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn secondary" type="button" data-close-modal="modal-task">取消</button>
+        <button class="btn primary" type="submit">创建任务</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Upload CSV -->
+<div id="modal-csv" class="backdrop" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h3>导入自定义日级 CSV 实时重算</h3>
+      <button class="btn ghost sm" data-close-modal="modal-csv">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>上传包含 <code>cart_day,carted,purchased</code> 列的 CSV 文件，FastAPI 后端将自动检出低转化异常日并计算排除前后转化率。</p>
+      <input type="file" id="csv-file-input" accept=".csv" class="input">
+      <div id="csv-result" hidden class="card" style="background:var(--surface-alt);"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn secondary" type="button" data-close-modal="modal-csv">关闭</button>
+      <button class="btn primary" type="button" id="csv-upload-btn">上传并重算</button>
+    </div>
+  </div>
+</div>
+
+<!-- Right Slide-over Drawer (Task Detail / Knowledge Detail) -->
+<div id="drawer-backdrop" class="drawer-backdrop" hidden>
+  <div class="drawer">
+    <div class="drawer-head">
+      <div>
+        <span class="tag indigo" id="drawer-tag">DETAIL</span>
+        <h3 id="drawer-title" style="margin-top:4px;font-size:1rem;">详情</h3>
+      </div>
+      <button class="btn ghost sm" id="drawer-close">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+    <div class="drawer-foot" id="drawer-foot"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/static/app.js?v=5"></script>
+</body>
+</html>

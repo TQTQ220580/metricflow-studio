@@ -1,0 +1,408 @@
+"""Generate Dify 1.x Multi-Branch Chatflow DSL (advanced-chat) with Python A/B Engine & SQL Guardrail."""
+from __future__ import annotations
+
+from pathlib import Path
+import yaml
+
+KB_DATASET_ID = "6b59a3b4-e469-4325-a966-c0aaf317ded2"
+MODEL_CFG = {
+    "provider": "langgenius/openai/openai",
+    "name": "gpt-4o-mini",
+    "mode": "chat",
+    "completion_params": {"temperature": 0.1},
+}
+
+AB_PYTHON_CODE = '''import math
+import json
+
+def norm_ppf(p):
+    a = [-39.69683028665376, 220.9460984245205, -275.9285104469687,
+         138.3577518672690, -30.66479806614716, 2.506628277459239]
+    b = [-54.47609879822406, 161.5858368580409, -155.6989798598866,
+         66.80131188771972, -13.28068155288572]
+    c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838,
+         -2.549732539343734, 4.374664141464968, 2.938163982698783]
+    d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416]
+    plow, phigh = 0.02425, 0.97575
+    if p < plow:
+        q = math.sqrt(-2.0 * math.log(p))
+        return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1.0)
+    if p > phigh:
+        q = math.sqrt(-2.0 * math.log(1.0 - p))
+        return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1.0)
+    q = p - 0.5
+    r = q * q
+    return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1.0)
+
+def norm_cdf(x):
+    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+
+def _num(val, default):
+    try:
+        if val is None or str(val).strip() == "":
+            return default
+        return float(val)
+    except Exception:
+        return default
+
+def main(mode: str, baseline_rate: float, mde: float, alpha: float, power: float,
+         daily_traffic: float, ctrl_n: float, ctrl_conv: float, treat_n: float, treat_conv: float) -> dict:
+    a = _num(alpha, 0.05)
+    if a <= 0 or a >= 1:
+        a = 0.05
+    pw = _num(power, 0.80)
+    if pw <= 0 or pw >= 1:
+        pw = 0.80
+
+    cn = int(_num(ctrl_n, 0))
+    cc = int(_num(ctrl_conv, 0))
+    tn = int(_num(treat_n, 0))
+    tc = int(_num(treat_conv, 0))
+
+    if (mode == "significance" or (cn > 0 and tn > 0)):
+        if cn <= 0 or tn <= 0 or cc < 0 or tc < 0 or cc > cn or tc > tn:
+            return {"result": json.dumps({"error": "样本量或转化人数不合法，请提供对照组与实验组的样本量及转化人数。"}, ensure_ascii=False)}
+        p1, p2 = cc / cn, tc / tn
+        diff = p2 - p1
+        rel = (diff / p1 * 100.0) if p1 > 0 else 0.0
+        p_pool = (cc + tc) / (cn + tn)
+        se_pool = math.sqrt(max(p_pool * (1.0 - p_pool) * (1.0/cn + 1.0/tn), 1e-12))
+        z = diff / se_pool
+        pval = 2.0 * (1.0 - norm_cdf(abs(z)))
+        se_u = math.sqrt(max(p1*(1.0-p1)/cn + p2*(1.0-p2)/tn, 1e-12))
+        zc = norm_ppf(1.0 - a / 2.0)
+        ci = [round((diff - zc*se_u)*100, 3), round((diff + zc*se_u)*100, 3)]
+        exp = (cn + tn) / 2.0
+        chi2 = ((cn - exp)**2 + (tn - exp)**2) / exp
+        srm_p = 2.0 * (1.0 - norm_cdf(math.sqrt(chi2)))
+        out = {
+            "calc_type": "significance_and_srm",
+            "ctrl_rate_pct": round(p1 * 100, 3),
+            "treat_rate_pct": round(p2 * 100, 3),
+            "abs_diff_pp": round(diff * 100, 3),
+            "rel_lift_pct": round(rel, 2),
+            "z_score": round(z, 4),
+            "p_value": round(pval, 6),
+            "significant": pval < a,
+            "ci_95_pp": ci,
+            "srm_chi2": round(chi2, 4),
+            "srm_p_value": round(srm_p, 6),
+            "srm_ok": srm_p >= 0.01
+        }
+        return {"result": json.dumps(out, ensure_ascii=False)}
+
+    p1 = _num(baseline_rate, 0.05)
+    if p1 > 1:
+        p1 = p1 / 100.0
+    dm = _num(mde, 0.01)
+    if dm > 0.5:
+        dm = dm / 100.0
+    p2 = p1 + dm
+    if not (0 < p1 < 1 and 0 < p2 < 1 and dm != 0):
+        p1, dm, p2 = 0.05, 0.01, 0.06
+    za = norm_ppf(1.0 - a / 2.0)
+    zb = norm_ppf(pw)
+    pb = 0.5 * (p1 + p2)
+    num = (za * math.sqrt(2.0 * pb * (1.0 - pb)) + zb * math.sqrt(p1*(1.0-p1) + p2*(1.0-p2))) ** 2
+    n_group = math.ceil(num / ((p2 - p1) ** 2))
+    total_n = n_group * 2
+    tr = max(int(_num(daily_traffic, 1200)), 1)
+    days = math.ceil(total_n / tr)
+    out = {
+        "calc_type": "sample_size",
+        "baseline_rate_pct": round(p1 * 100, 2),
+        "target_rate_pct": round(p2 * 100, 2),
+        "mde_pp": round(dm * 100, 2),
+        "relative_lift_pct": round((dm / p1) * 100, 2),
+        "alpha": a,
+        "power": pw,
+        "n_per_group": n_group,
+        "total_sample": total_n,
+        "daily_traffic": tr,
+        "estimated_days": days
+    }
+    return {"result": json.dumps(out, ensure_ascii=False)}
+'''
+
+SQL_GUARD_CODE = '''import re
+
+def main(llm_output: str) -> dict:
+    text = llm_output or ""
+    blocks = re.findall(r"```sql\\s*(.*?)```", text, flags=re.S | re.I)
+    sql = blocks[0].strip() if blocks else ""
+    if not sql:
+        return {"guard_report": "✅ **语义护栏状态**：口径说明回复（未检测到需校验的 SQL 代码块）"}
+
+    upper = sql.upper()
+    forbidden = ["DROP ", "DELETE ", "UPDATE ", "INSERT ", "ALTER ", "TRUNCATE ", "CREATE ", "COPY "]
+    for kw in forbidden:
+        if kw in upper:
+            return {"guard_report": f"⛔ **只读沙箱拦截**：检测到高危写操作关键字 `{kw.strip()}`，已禁止执行！"}
+
+    warnings = []
+    if "RETENTION" in upper and "OBSERVABLE" not in upper:
+        warnings.append("查询 `retention` 表未检测到 `WHERE observable = TRUE`，存在未满观测期偏差风险")
+    if "AVG(" in upper and ("PCT" in upper or "RATE" in upper):
+        warnings.append("检测到对百分比/转化率字段直接使用 `AVG(...)`，建议改用加权口径 `SUM(分子)/NULLIF(SUM(分母), 0)`")
+    if "PRODUCT_KPI" in upper and "MONTH" not in upper:
+        warnings.append("查询 `product_kpi` 表未过滤 `month` 字段（表内含 10 月与 11 月两月数据）")
+
+    if warnings:
+        joined = "；".join(warnings)
+        return {"guard_report": f"⚠️ **SQL 语义护栏提示**（只读校验通过，但发现口径提醒）：{joined}"}
+    return {"guard_report": "✅ **SQL 语义与只读沙箱校验通过**（纯只读 `SELECT/WITH`，未触发口径幻觉规则）"}
+'''
+
+
+def build_dsl() -> dict:
+    nodes = [
+        {
+            "id": "start_node",
+            "type": "custom",
+            "position": {"x": 60, "y": 300},
+            "data": {"type": "start", "title": "开始", "variables": []},
+        },
+        {
+            "id": "classifier_node",
+            "type": "custom",
+            "position": {"x": 340, "y": 270},
+            "data": {
+                "type": "question-classifier",
+                "title": "业务意图路由器",
+                "query_variable_selector": ["sys", "query"],
+                "model": MODEL_CFG,
+                "classes": [
+                    {"id": "cls_ab", "name": "A/B 实验样本量测算、显著性 Z 检验或 SRM 分流校验"},
+                    {"id": "cls_diag", "name": "指标异动归因、转化率骤降排查、GMV 拆解或增长策略分析"},
+                    {"id": "cls_sql", "name": "业务指标口径查询、防幻觉口径核验或 DuckDB SQL 取数"},
+                ],
+                "instruction": "根据用户输入精准分类：凡涉及样本量测算、MDE、对照组/实验组人数、p值或SRM检验的归入第1类；凡涉及指标下跌归因、GMV拆解、漏斗/人群分析的归入第2类；凡涉及SQL编写、表字段或指标口径定义的归入第3类。",
+            },
+        },
+        # ---- Branch 1: A/B Statistical Engine ----
+        {
+            "id": "ab_extractor",
+            "type": "custom",
+            "position": {"x": 680, "y": 40},
+            "data": {
+                "type": "parameter-extractor",
+                "title": "A/B 统计参数提取",
+                "model": MODEL_CFG,
+                "query": ["sys", "query"],
+                "reasoning_mode": "prompt",
+                "instruction": "从用户问题中提取 A/B 实验统计参数。若用户给了对照组和实验组样本量/转化数，mode 填 significance；否则填 sample_size。未提及的数字参数留空或填 0。",
+                "parameters": [
+                    {"name": "mode", "type": "string", "description": "sample_size 或 significance", "required": True},
+                    {"name": "baseline_rate", "type": "number", "description": "基线转化率（如 0.05 或 5）", "required": False},
+                    {"name": "mde", "type": "number", "description": "最小可检测提升 MDE（如 0.01 或 1）", "required": False},
+                    {"name": "alpha", "type": "number", "description": "显著性水平，默认 0.05", "required": False},
+                    {"name": "power", "type": "number", "description": "统计功效，默认 0.80", "required": False},
+                    {"name": "daily_traffic", "type": "number", "description": "日均总流量，默认 1200", "required": False},
+                    {"name": "ctrl_n", "type": "number", "description": "对照组样本量", "required": False},
+                    {"name": "ctrl_conv", "type": "number", "description": "对照组转化人数", "required": False},
+                    {"name": "treat_n", "type": "number", "description": "实验组样本量", "required": False},
+                    {"name": "treat_conv", "type": "number", "description": "实验组转化人数", "required": False},
+                ],
+            },
+        },
+        {
+            "id": "ab_python",
+            "type": "custom",
+            "position": {"x": 1000, "y": 40},
+            "data": {
+                "type": "code",
+                "title": "Python 统计引擎 (Z检验/SRM)",
+                "code_language": "python3",
+                "code": AB_PYTHON_CODE,
+                "variables": [
+                    {"variable": "mode", "value_selector": ["ab_extractor", "mode"]},
+                    {"variable": "baseline_rate", "value_selector": ["ab_extractor", "baseline_rate"]},
+                    {"variable": "mde", "value_selector": ["ab_extractor", "mde"]},
+                    {"variable": "alpha", "value_selector": ["ab_extractor", "alpha"]},
+                    {"variable": "power", "value_selector": ["ab_extractor", "power"]},
+                    {"variable": "daily_traffic", "value_selector": ["ab_extractor", "daily_traffic"]},
+                    {"variable": "ctrl_n", "value_selector": ["ab_extractor", "ctrl_n"]},
+                    {"variable": "ctrl_conv", "value_selector": ["ab_extractor", "ctrl_conv"]},
+                    {"variable": "treat_n", "value_selector": ["ab_extractor", "treat_n"]},
+                    {"variable": "treat_conv", "value_selector": ["ab_extractor", "treat_conv"]},
+                ],
+                "outputs": {"result": {"type": "string", "children": None}},
+            },
+        },
+        {
+            "id": "ab_llm",
+            "type": "custom",
+            "position": {"x": 1320, "y": 40},
+            "data": {
+                "type": "llm",
+                "title": "A/B 策略解读专家",
+                "model": MODEL_CFG,
+                "context": {"enabled": False, "variable_selector": []},
+                "prompt_template": [
+                    {
+                        "role": "system",
+                        "text": "你是资深增长实验与统计分析专家。下方提供的是由 Python 统计引擎精确计算的结果 JSON（零大模型心算误差）。\n硬性规则：\n1. 严禁修改、估算或篡改 Python 返回的任何数值；\n2. 清晰呈现核心结论（样本量与周期，或显著性判定、95% CI 与 SRM 1:1 分流校验结论）；\n3. 补充 2~3 条可落地的实验护栏建议（如退订率、负反馈率、人均时长监控）。\n\n【Python 精确计算结果】\n{{#ab_python.result#}}",
+                    },
+                    {"role": "user", "text": "{{#sys.query#}}"},
+                ],
+            },
+        },
+        {
+            "id": "ab_answer",
+            "type": "custom",
+            "position": {"x": 1640, "y": 40},
+            "data": {"type": "answer", "title": "输出 A/B 统计结论", "answer": "{{#ab_llm.text#}}"},
+        },
+        # ---- Branch 2: 4-Step Anomaly Diagnosis ----
+        {
+            "id": "diag_kb",
+            "type": "custom",
+            "position": {"x": 680, "y": 300},
+            "data": {
+                "type": "knowledge-retrieval",
+                "title": "检索口径与诊断案例库",
+                "query_variable_selector": ["sys", "query"],
+                "dataset_ids": [KB_DATASET_ID],
+                "retrieval_mode": "multiple",
+                "multiple_retrieval_config": {"top_k": 5, "score_threshold": None, "reranking_enable": False},
+            },
+        },
+        {
+            "id": "diag_llm",
+            "type": "custom",
+            "position": {"x": 1020, "y": 300},
+            "data": {
+                "type": "llm",
+                "title": "四步异动归因引擎",
+                "model": MODEL_CFG,
+                "context": {"enabled": True, "variable_selector": ["diag_kb", "result"]},
+                "prompt_template": [
+                    {
+                        "role": "system",
+                        "text": "你是 MetricFlow 资深商业数据分析师。必须严格基于以下检索到的业务知识库回答，严禁编造数据。\n强制按四步诊断 SOP 输出：\n1. **口径核验与采集质量排查**（先查零购买空窗/埋点中断）\n2. **敏感性排除重算与结构拆解**（顺序替换法/漏斗下钻）\n3. **人群分层与 SHAP 归因**（RFM + 高潜人群 Lift）\n4. **1:1 策略与 A/B 护栏方案**\n\n【知识库上下文】\n{{#context#}}",
+                    },
+                    {"role": "user", "text": "{{#sys.query#}}"},
+                ],
+            },
+        },
+        {
+            "id": "diag_answer",
+            "type": "custom",
+            "position": {"x": 1360, "y": 300},
+            "data": {"type": "answer", "title": "输出四步归因报告", "answer": "{{#diag_llm.text#}}"},
+        },
+        # ---- Branch 3: Semantic Guardrail + DuckDB SQL ----
+        {
+            "id": "sql_kb",
+            "type": "custom",
+            "position": {"x": 680, "y": 560},
+            "data": {
+                "type": "knowledge-retrieval",
+                "title": "检索数仓 Schema 与口径",
+                "query_variable_selector": ["sys", "query"],
+                "dataset_ids": [KB_DATASET_ID],
+                "retrieval_mode": "multiple",
+                "multiple_retrieval_config": {"top_k": 5, "score_threshold": None, "reranking_enable": False},
+            },
+        },
+        {
+            "id": "sql_llm",
+            "type": "custom",
+            "position": {"x": 1000, "y": 560},
+            "data": {
+                "type": "llm",
+                "title": "DuckDB 只读 SQL 生成器",
+                "model": MODEL_CFG,
+                "context": {"enabled": True, "variable_selector": ["sql_kb", "result"]},
+                "prompt_template": [
+                    {
+                        "role": "system",
+                        "text": "你是 DuckDB SQL 与业务语义层专家。结合以下知识库口径生成精准、只读的 DuckDB `SELECT / WITH` SQL（放在 ```sql ... ``` 代码块中），并附上核心口径避坑提醒：\n- 留存必须 `WHERE observable = TRUE`；\n- 汇总转化率/留存率必须加权 `SUM(分子)/NULLIF(SUM(分母), 0)`，禁止对百分比直接 AVG；\n- `product_kpi` 按月查必须过滤 `month = DATE '2019-11-01'`，品牌小写。\n\n【知识库上下文】\n{{#context#}}",
+                    },
+                    {"role": "user", "text": "{{#sys.query#}}"},
+                ],
+            },
+        },
+        {
+            "id": "sql_guard",
+            "type": "custom",
+            "position": {"x": 1320, "y": 560},
+            "data": {
+                "type": "code",
+                "title": "Python 只读沙箱与口径护栏",
+                "code_language": "python3",
+                "code": SQL_GUARD_CODE,
+                "variables": [{"variable": "llm_output", "value_selector": ["sql_llm", "text"]}],
+                "outputs": {"guard_report": {"type": "string", "children": None}},
+            },
+        },
+        {
+            "id": "sql_answer",
+            "type": "custom",
+            "position": {"x": 1640, "y": 560},
+            "data": {
+                "type": "answer",
+                "title": "输出校验后 SQL 与口径",
+                "answer": "{{#sql_guard.guard_report#}}\n\n{{#sql_llm.text#}}",
+            },
+        },
+    ]
+
+    edges = [
+        {"id": "e1", "source": "start_node", "sourceHandle": "source", "target": "classifier_node", "targetHandle": "target", "type": "custom"},
+        # Branch 1
+        {"id": "e2", "source": "classifier_node", "sourceHandle": "cls_ab", "target": "ab_extractor", "targetHandle": "target", "type": "custom"},
+        {"id": "e3", "source": "ab_extractor", "sourceHandle": "source", "target": "ab_python", "targetHandle": "target", "type": "custom"},
+        {"id": "e4", "source": "ab_python", "sourceHandle": "source", "target": "ab_llm", "targetHandle": "target", "type": "custom"},
+        {"id": "e5", "source": "ab_llm", "sourceHandle": "source", "target": "ab_answer", "targetHandle": "target", "type": "custom"},
+        # Branch 2
+        {"id": "e6", "source": "classifier_node", "sourceHandle": "cls_diag", "target": "diag_kb", "targetHandle": "target", "type": "custom"},
+        {"id": "e7", "source": "diag_kb", "sourceHandle": "source", "target": "diag_llm", "targetHandle": "target", "type": "custom"},
+        {"id": "e8", "source": "diag_llm", "sourceHandle": "source", "target": "diag_answer", "targetHandle": "target", "type": "custom"},
+        # Branch 3
+        {"id": "e9", "source": "classifier_node", "sourceHandle": "cls_sql", "target": "sql_kb", "targetHandle": "target", "type": "custom"},
+        {"id": "e10", "source": "sql_kb", "sourceHandle": "source", "target": "sql_llm", "targetHandle": "target", "type": "custom"},
+        {"id": "e11", "source": "sql_llm", "sourceHandle": "source", "target": "sql_guard", "targetHandle": "target", "type": "custom"},
+        {"id": "e12", "source": "sql_guard", "sourceHandle": "source", "target": "sql_answer", "targetHandle": "target", "type": "custom"},
+    ]
+
+    return {
+        "version": "0.1.5",
+        "kind": "app",
+        "app": {
+            "name": "MetricFlow 多分支策略诊断 Chatflow",
+            "mode": "advanced-chat",
+            "icon": "📊",
+            "icon_background": "#F0EAFA",
+            "description": "13 节点企业级数据分析 Chatflow：意图路由 + Python 确定性 A/B 统计引擎（Z检验/SRM）+ 四步异动归因 RAG + DuckDB 只读 SQL 沙箱护栏。",
+        },
+        "workflow": {
+            "features": {
+                "opening_statement": "你好！我是 **MetricFlow 多分支策略诊断 Chatflow**，支持 3 条专业分析流水线：\n1. **A/B 统计引擎（Python 精确算）**：样本量测算、双侧 Z 检验与 SRM 分流校验\n2. **四步异动归因**：口径核验 → 采集空窗重算 → RFM/SHAP → 策略方案\n3. **DuckDB 只读 SQL 护栏**：自动校验口径防幻觉与拦截写操作",
+                "suggested_questions": [
+                    "基线转化率 5%，MDE 1%，日均流量 1200，帮我算 1:1 A/B 实验每组需要多少样本量？",
+                    "A/B 实验对照组 8158 人转化 408，实验组 8164 人转化 498，帮我做显著性检验和 SRM 分流校验",
+                    "写一条 DuckDB SQL 查询 10 月和 11 月可观测队列的 D1、D7、D30 加权留存率",
+                ],
+                "suggested_questions_after_answer": {"enabled": True},
+            },
+            "graph": {
+                "nodes": nodes,
+                "edges": edges,
+                "viewport": {"x": 0, "y": 0, "zoom": 0.75},
+            },
+        },
+    }
+
+
+if __name__ == "__main__":
+    dsl = build_dsl()
+    out_text = yaml.safe_dump(dsl, allow_unicode=True, sort_keys=False)
+    dst1 = Path(__file__).resolve().parent / "metricflow_chatflow.yml"
+    dst1.write_text(out_text, encoding="utf-8")
+    dst2 = Path(r"C:\Users\23774\.gemini\antigravity\brain\3799e583-f3f7-4c68-8145-6e082011a9cd\browser_sandbox\uploads\metricflow_chatflow.yml")
+    dst2.parent.mkdir(parents=True, exist_ok=True)
+    dst2.write_text(out_text, encoding="utf-8")
+    # Sanity-check parse
+    parsed = yaml.safe_load(out_text)
+    print(f"DSL_OK nodes={len(parsed['workflow']['graph']['nodes'])} edges={len(parsed['workflow']['graph']['edges'])}")

@@ -1,0 +1,330 @@
+# 业务口径语义层（Business Semantic Layer）
+# 用于 Text-to-SQL Schema 剪枝、口径 RAG 注入与幻觉防护
+
+tables:
+  kpi_monthly:
+    description: 月度经营大盘核心指标（2019-10-01 与 2019-11-01 两行）
+    keywords: [月度, 月活, MAU, 大盘, 购买金额, GMV, 买家数, 客单价, 单客金额, 购买率, 环比]
+    columns:
+      month: DATE, 月初日期 ('2019-10-01' 或 '2019-11-01')
+      active_users: BIGINT, 月活跃用户数 (MAU)
+      buyers: BIGINT, 月购买买家数
+      purchase_events: BIGINT, 月购买事件/订单笔数
+      recorded_amount: DOUBLE, 月记录购买金额 (USD)
+      buyer_rate: DOUBLE, 用户购买率 = buyers / active_users (小数, 如 0.1195)
+      amount_per_buyer: DOUBLE, 每买家记录金额 / 客单价 (USD)
+      amount_per_purchase_event: DOUBLE, 单笔购买事件金额 (USD)
+
+  kpi_daily:
+    description: 日级经营大盘指标（2019-10-01 至 2019-11-30 共 61 天）
+    keywords: [日活, DAU, 每日, 日级, 每天, 日金额, 日购买, 客单价, 趋势, 峰值]
+    columns:
+      day: DATE, 日期 ('2019-10-01' 至 '2019-11-30')
+      dau: BIGINT, 日活跃用户数 (DAU)
+      buyers: BIGINT, 日购买用户数
+      purchase_events: BIGINT, 日购买事件数
+      recorded_amount: DOUBLE, 日记录购买金额 (USD)
+      buyer_rate: DOUBLE, 日用户购买率 (小数)
+      amount_per_buyer: DOUBLE, 日每买家金额
+      amount_per_purchase_event: DOUBLE, 日单笔金额
+
+  amount_bridge:
+    description: 11月较10月记录购买金额增长的顺序替换法拆解（1行汇总）
+    keywords: [金额拆解, 顺序替换, 增长驱动, 拉动, 贡献, 月活拉动, 桥接, bridge, 原因]
+    columns:
+      base_amount: DOUBLE, 10月基期金额
+      comparison_amount: DOUBLE, 11月实际金额
+      traffic_effect: DOUBLE, 月活人数变动贡献金额
+      conversion_effect: DOUBLE, 用户购买率变动贡献金额
+      spend_effect: DOUBLE, 每买家金额变动贡献金额
+      actual_change: DOUBLE, 实际净增长金额
+      explained_change: DOUBLE, 拆解合计金额
+      residual: DOUBLE, 残差 (≈0)
+
+  monthly_funnel:
+    description: 月度同会话严格有序漏斗（view < cart < purchase，2行）
+    keywords: [月度漏斗, 浏览到加购, 加购到购买, 转化率, 有序漏斗, 会话漏斗, 10月, 11月]
+    columns:
+      month: DATE, 月初日期 ('2019-10-01' 或 '2019-11-01')
+      viewed: BIGINT, 有效浏览会话数
+      carted: BIGINT, 有效加购会话数
+      purchased: BIGINT, 有序购买会话数
+      view_to_cart_pct: DOUBLE, 浏览到加购转化率 (百分数, 如 12.54)
+      cart_to_buy_pct: DOUBLE, 加购到购买转化率 (百分数, 如 37.11)
+      view_to_buy_pct: DOUBLE, 浏览到购买转化率 (百分数, 如 4.65)
+
+  daily_cart_funnel:
+    description: 按首次合格加购日聚合的日级漏斗队列（61行）
+    keywords: [日级漏斗, 加购转化, 加购到购买, 剔除故障, 排除异常, 11/14, 11/17, 真实流失, 重算, 队列]
+    columns:
+      month: DATE, 所属月初 ('2019-10-01' 或 '2019-11-01')
+      cart_day: DATE, 首次合格加购日期
+      carted: BIGINT, 当日有效加购会话数
+      purchased: BIGINT, 其中同会话后续购买会话数
+      cart_to_buy_pct: DOUBLE, 当日加购到购买转化率 (百分数 0-100)
+
+  sensitivity:
+    description: 敏感性排除重算标准结果表（oct_full, nov_full, nov_exclude_14_17）
+    keywords: [敏感性, 排除重算, 剔除故障, 11/14-17, 真实流失, 回升, 口径对比]
+    columns:
+      scope: VARCHAR, 口径名称 ('oct_full', 'nov_full', 'nov_exclude_14_17')
+      carted: BIGINT, 有效加购会话数
+      purchased: BIGINT, 有序购买会话数
+      cart_to_buy_pct: DOUBLE, 加购到购买转化率 (百分数)
+
+  hourly_events:
+    description: 双月全量 UTC 整点小时级加购与购买事件数（1,464行）
+    keywords: [小时, 分时, 零购买, 采集空窗, 故障窗口, 连续, 37小时, 11小时, UTC, 异常小时]
+    columns:
+      hour_utc: TIMESTAMP, UTC 整点时间
+      cart_events: BIGINT, 该小时加购事件数
+      purchase_events: BIGINT, 该小时购买事件数
+
+  daily_anomaly:
+    description: 11/14 至 11/17 异常四天的事件级汇总（4行）
+    keywords: [异常四天, 11月14, 11月15, 11月16, 11月17, 浏览事件, 加购事件, 购买事件]
+    columns:
+      event_day: DATE, 事件日期 ('2019-11-14' 至 '2019-11-17')
+      view_events: BIGINT, 浏览事件数
+      cart_events: BIGINT, 加购事件数
+      purchase_events: BIGINT, 购买事件数
+
+  retention:
+    description: 新客队列 D1/D7/D30 留存表（183行，注意需过滤 observable = TRUE）
+    keywords: [留存, 次日留存, D1, D7, D30, 7日留存, 30日留存, 队列, cohort, 可观测]
+    columns:
+      cohort_date: DATE, 队列首访日期
+      day_n: INTEGER, 留存天数 (1, 7, 30)
+      cohort_users: BIGINT, 队列初始用户数
+      observable: BOOLEAN, 观测窗口是否完整 (TRUE/FALSE，统计留存必须过滤 TRUE)
+      retained_users: BIGINT, 留存用户数
+      retention_rate: DOUBLE, 留存率 (小数, 如 0.1728)
+
+  product_kpi:
+    description: 月度 × 品类 × 品牌 × 价格带商品表现明细（19,122行）
+    keywords: [品类, 品牌, 价格带, 商品, electronics, apple, samsung, 消费电子, 手机, 金额贡献, 500+, 价格]
+    columns:
+      month: DATE, 月初日期 ('2019-10-01' 或 '2019-11-01')
+      category: VARCHAR, 一级品类 (如 electronics, appliances, computers, unknown)
+      brand: VARCHAR, 品牌名 (小写, 缺失为 'unknown')
+      price_band: VARCHAR, 价格带 ('0-<50', '50-<100', '100-<250', '250-<500', '500+')
+      views: BIGINT, 浏览次数
+      carts: BIGINT, 加购次数
+      purchases: BIGINT, 购买次数
+      recorded_amount: DOUBLE, 记录购买金额 (USD)
+
+  segments_summary:
+    description: 697,470 位历史买家的 RFM 运营人群 × K-means 4簇交叉汇总（10行）
+    keywords: [人群, 分群, 分层, RFM, K-means, 聚类, 高价值, 潜力, 沉睡, cluster, 买家]
+    columns:
+      segment: VARCHAR, 运营人群 ('recent_high_value', 'potential', 'dormant_30d')
+      cluster: INTEGER, K-means 簇编号 (0, 1, 2, 3)
+      users: BIGINT, 买家人数
+      median_recency_days: DOUBLE, 中位最近购买距今天数
+      median_purchase_days: DOUBLE, 中位购买天数
+      median_amount: DOUBLE, 中位累计金额 (USD)
+
+  model_metrics:
+    description: 购买意愿预测模型评估表（Logistic 验证集、LightGBM 验证集与测试集，3行）
+    keywords: [模型, LightGBM, Logistic, AUC, ROC, AP, Lift, 提升倍数, Top10%, 购买意愿, 预测]
+    columns:
+      model: VARCHAR, 模型名称 ('logistic', 'lightgbm')
+      split: VARCHAR, 数据切分 ('validation', 'test')
+      users: BIGINT, 评估样本用户数
+      base_rate: DOUBLE, 总体 7 日购买率 (小数)
+      average_precision: DOUBLE, PR-AUC / Average Precision
+      roc_auc: DOUBLE, ROC-AUC
+      top_10pct_buy_rate: DOUBLE, 得分前 10% 用户观察购买率 (小数)
+      top_10pct_lift: DOUBLE, 得分前 10% 提升倍数
+
+  lightgbm_shap:
+    description: LightGBM 验证集 SHAP 特征重要性与方向归因（5行）
+    keywords: [SHAP, 特征, 归因, 重要性, 贡献, views_14d, days_since_active, carts_14d]
+    columns:
+      feature: VARCHAR, 特征名称
+      mean_abs_shap: DOUBLE, 平均绝对 SHAP 值（重要性排序依据）
+      mean_shap: DOUBLE, 平均 SHAP 值（正负方向）
+
+  qa_month:
+    description: 双月原始日志行数与缺失 Session 对账审计表（2行）
+    keywords: [日志, 行数, 质量, 对账, QA, 缺失, session, 事件总数]
+    columns:
+      month: DATE, 月初日期
+      event_rows: BIGINT, 总事件行数
+      first_event_utc: TIMESTAMP, 首个事件时间
+      last_event_utc: TIMESTAMP, 末个事件时间
+      view_events: BIGINT, 浏览事件数
+      cart_events: BIGINT, 加购事件数
+      purchase_events: BIGINT, 购买事件数
+      missing_session_id: BIGINT, 缺失 session_id 行数
+
+  cleaning_summary:
+    description: 全量 1.10 亿条日志清洗审计汇总（1行）
+    keywords: [清洗, 原始行数, 缺失品类, 缺失品牌, 非法价格, P99, 异常价格]
+    columns:
+      raw_rows: BIGINT, 原始总行数 (109,950,743)
+      clean_rows: BIGINT, 清洗后行数
+      removed_rows: BIGINT, 删除行数
+      missing_sessions: BIGINT, 缺失 session 数
+      missing_category: BIGINT, 缺失品类行数
+      missing_brand: BIGINT, 缺失品牌行数
+      invalid_price_rows: BIGINT, 非法价格行数
+      invalid_purchase_prices: BIGINT, 非法购买价行数
+      purchase_price_p99: DOUBLE, 购买价格 99 分位数
+
+  purchase_duplicate_audit:
+    description: 重复购买记录核查审计表（2行）
+    keywords: [重复购买, 去重, 重复记录, 金额偏差, 审计]
+    columns:
+      month: DATE, 月初日期
+      purchase_rows: BIGINT, 购买记录总数
+      extra_matching_rows: BIGINT, 额外重复匹配行数
+      amount_all_rows: DOUBLE, 全量购买金额
+      amount_one_per_match: DOUBLE, 去重后购买金额
+
+metrics:
+  - name: 加购到购买转化率（有序漏斗口径）
+    aliases: [加购转化率, 加购到购买, cart_to_buy, 会话加购转化]
+    definition: 同一 user_session 内严格有序（view < cart < purchase）的购买会话数 ÷ 有效加购会话数 × 100%。
+    table: monthly_funnel / daily_cart_funnel / sensitivity
+    formula: "ROUND(100.0 * SUM(purchased) / SUM(carted), 2)"
+    pitfall: 切勿混淆 kpi_monthly.buyer_rate（用户级购买率 = 买家数/月活，约 11.95%）与加购转化率（会话级，约 37.11% / 47.59%）；汇总多天转化率时必须用 SUM(purchased)/SUM(carted) 加权计算，切勿对日转化率直接 AVG！
+
+  - name: 剔除采集空窗后加购转化率（敏感性重算口径）
+    aliases: [排除故障后转化, 剔除异常后转化, 真实转化率, 剔除11/14-17, 真实流失]
+    definition: 按首次合格加购日排除 2019-11-14 至 2019-11-17 整日队列后重算的 11 月加购转化率（47.59%），较 10 月（50.67%）真实流失约 3.08~3.09 个百分点。
+    table: sensitivity / daily_cart_funnel
+    formula: "SELECT cart_to_buy_pct FROM sensitivity WHERE scope = 'nov_exclude_14_17' 或对 daily_cart_funnel 过滤 month='2019-11-01' AND cart_day NOT BETWEEN '2019-11-14' AND '2019-11-17'"
+    pitfall: 排除异常必须同时从分子和分母剔除 11/14–17 整日队列，不能只剔除 11/15 一天。
+
+  - name: 零购买采集空窗小时
+    aliases: [零购买窗口, 采集故障小时, 异常小时, 有加购无购买]
+    definition: 在 hourly_events 表中满足 cart_events > 0 AND purchase_events = 0 的 UTC 整点小时。11 月共有 48 个异常小时（连续 37 小时 + 连续 11 小时）。
+    table: hourly_events
+    formula: "WHERE cart_events > 0 AND purchase_events = 0"
+    pitfall: 必须同时满足 cart_events > 0 AND purchase_events = 0，不要漏掉 cart_events > 0 条件。
+
+  - name: 加权队列留存率（D1 / D7 / D30）
+    aliases: [次日留存, 7日留存, 30日留存, 留存率, cohort留存]
+    definition: 仅统计观测窗口完整（observable = TRUE）的队列，加权留存率 = SUM(retained_users) / SUM(cohort_users)。
+    table: retention
+    formula: "WHERE observable = TRUE GROUP BY day_n"
+    pitfall: 必须过滤 observable = TRUE！否则未满观测期的队列为 NULL 会导致偏差；且“总体/加权留存率”应为 SUM(retained_users)/SUM(cohort_users)，而非简单 AVG(retention_rate)。
+
+  - name: 顺序替换法金额增长拆解
+    aliases: [金额拆解, 增长驱动, 月活拉动, 购买率贡献, 单客金额贡献]
+    definition: 11月记录购买金额较10月增长 19.67%（+4,523.7万），拆解为月活拉动（traffic_effect +5,127万）、购买率贡献（conversion_effect +1,135万）与单客金额回落（spend_effect -1,738万）。
+    table: amount_bridge
+    formula: "SELECT traffic_effect, conversion_effect, spend_effect, actual_change FROM amount_bridge"
+    pitfall: 直接查 amount_bridge 表即可，不要自行用近似乘法估算导致残差不为 0。
+
+  - name: 品类/品牌/价格带金额与转化
+    aliases: [主力品类, 头部品牌, 价格带贡献, 消费电子, 客单分布]
+    definition: 从 product_kpi 按 month、category、brand、price_band 聚合 SUM(recorded_amount)、SUM(purchases)、SUM(carts)、SUM(views)。
+    table: product_kpi
+    formula: "GROUP BY category ORDER BY SUM(recorded_amount) DESC"
+    pitfall: product_kpi 包含 10月和 11月两月数据！若问题问“11月”或“10月”必须加 WHERE month = '2019-11-01'（或 '2019-10-01'）；且品牌名全为小写（如 'apple', 'samsung', 'xiaomi'）。
+
+  - name: RFM 运营人群与 K-means 簇
+    aliases: [高价值人群, 潜力人群, 沉睡人群, 用户分群, 买家分层]
+    definition: segments_summary 覆盖 697,470 位历史买家，segment 取值为 'recent_high_value'、'potential'、'dormant_30d'，每类下含不同 K-means cluster。
+    table: segments_summary
+    formula: "GROUP BY segment"
+    pitfall: 汇总某类人群总人数需 SUM(users)，不能直接取单行。
+
+few_shots:
+  - question: 11月剔除11/14至11/17异常后，加购到购买转化率是多少？较10月相差多少个百分点？
+    tables: [sensitivity]
+    sql: |
+      SELECT
+        MAX(CASE WHEN scope = 'nov_exclude_14_17' THEN cart_to_buy_pct END) AS nov_clean_pct,
+        MAX(CASE WHEN scope = 'oct_full' THEN cart_to_buy_pct END) AS oct_pct,
+        ROUND(
+          MAX(CASE WHEN scope = 'nov_exclude_14_17' THEN cart_to_buy_pct END) -
+          MAX(CASE WHEN scope = 'oct_full' THEN cart_to_buy_pct END), 2
+        ) AS diff_pp
+      FROM sensitivity;
+
+  - question: 统计双月所有可观测队列的 D1、D7、D30 加权留存率分别是多少？
+    tables: [retention]
+    sql: |
+      SELECT day_n,
+             COUNT(*) AS observable_cohorts,
+             ROUND(100.0 * SUM(retained_users) / SUM(cohort_users), 2) AS weighted_retention_pct
+      FROM retention
+      WHERE observable = TRUE
+      GROUP BY day_n
+      ORDER BY day_n;
+
+  - question: 找出所有连续零购买异常小时共有多少个小时，涉及多少次加购事件？
+    tables: [hourly_events]
+    sql: |
+      SELECT COUNT(*) AS anomaly_hours,
+             SUM(cart_events) AS affected_cart_events,
+             MIN(hour_utc) AS first_anomaly_hour,
+             MAX(hour_utc) AS last_anomaly_hour
+      FROM hourly_events
+      WHERE cart_events > 0 AND purchase_events = 0;
+
+  - question: 11月记录购买金额最高的前5个品类及其金额占比分别是多少？
+    tables: [product_kpi]
+    sql: |
+      WITH cat_amt AS (
+        SELECT category, SUM(recorded_amount) AS amount
+        FROM product_kpi
+        WHERE month = DATE '2019-11-01'
+        GROUP BY category
+      )
+      SELECT category,
+             ROUND(amount, 2) AS recorded_amount,
+             ROUND(100.0 * amount / SUM(amount) OVER (), 2) AS share_pct
+      FROM cat_amt
+      ORDER BY amount DESC
+      LIMIT 5;
+
+  - question: 11月记录购买金额增长的三大驱动因子（月活、购买率、单客金额）分别贡献了多少？
+    tables: [amount_bridge]
+    sql: |
+      SELECT ROUND(traffic_effect, 2) AS traffic_effect,
+             ROUND(conversion_effect, 2) AS conversion_effect,
+             ROUND(spend_effect, 2) AS spend_effect,
+             ROUND(actual_change, 2) AS actual_change
+      FROM amount_bridge;
+
+  - question: RFM 三类运营人群分别有多少买家，各占总买家的百分比是多少？
+    tables: [segments_summary]
+    sql: |
+      WITH seg AS (
+        SELECT segment, SUM(users) AS users
+        FROM segments_summary
+        GROUP BY segment
+      )
+      SELECT segment,
+             users,
+             ROUND(100.0 * users / SUM(users) OVER (), 2) AS user_share_pct
+      FROM seg
+      ORDER BY users DESC;
+
+  - question: 对比 10 月和 11 月各价格带的记录购买金额和环比增长率。
+    tables: [product_kpi]
+    sql: |
+      SELECT price_band,
+             ROUND(SUM(CASE WHEN month = DATE '2019-10-01' THEN recorded_amount ELSE 0 END), 2) AS oct_amount,
+             ROUND(SUM(CASE WHEN month = DATE '2019-11-01' THEN recorded_amount ELSE 0 END), 2) AS nov_amount,
+             ROUND(100.0 * (
+               SUM(CASE WHEN month = DATE '2019-11-01' THEN recorded_amount ELSE 0 END) -
+               SUM(CASE WHEN month = DATE '2019-10-01' THEN recorded_amount ELSE 0 END)
+             ) / NULLIF(SUM(CASE WHEN month = DATE '2019-10-01' THEN recorded_amount ELSE 0 END), 0), 2) AS mom_growth_pct
+      FROM product_kpi
+      GROUP BY price_band
+      ORDER BY nov_amount DESC;
+
+  - question: LightGBM 模型在测试集上的 ROC-AUC、Top 10% 购买率和提升倍数是多少？
+    tables: [model_metrics]
+    sql: |
+      SELECT model, split, users,
+             ROUND(roc_auc, 4) AS roc_auc,
+             ROUND(100.0 * top_10pct_buy_rate, 2) AS top_10pct_buy_pct,
+             ROUND(top_10pct_lift, 2) AS top_10pct_lift
+      FROM model_metrics
+      WHERE model = 'lightgbm' AND split = 'test';

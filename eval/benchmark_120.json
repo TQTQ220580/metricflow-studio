@@ -1,0 +1,2722 @@
+[
+  {
+    "id": "Q001",
+    "tier": "L1_single_table",
+    "topic": "大盘KPI",
+    "question": "2019年11月的月活跃用户数（MAU）和记录购买金额分别是多少？",
+    "gold_sql": "SELECT active_users, ROUND(recorded_amount, 2) AS recorded_amount FROM kpi_monthly WHERE month = DATE '2019-11-01'",
+    "expected_tables": [
+      "kpi_monthly"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "3696117",
+        "275194890.5"
+      ]
+    ]
+  },
+  {
+    "id": "Q002",
+    "tier": "L1_single_table",
+    "topic": "大盘KPI",
+    "question": "2019年10月的月购买买家数和每买家记录金额是多少？",
+    "gold_sql": "SELECT buyers, ROUND(amount_per_buyer, 2) AS amount_per_buyer FROM kpi_monthly WHERE month = DATE '2019-10-01'",
+    "expected_tables": [
+      "kpi_monthly"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "347118",
+        "662.48"
+      ]
+    ]
+  },
+  {
+    "id": "Q003",
+    "tier": "L1_single_table",
+    "topic": "大盘KPI",
+    "question": "双月总计发生了多少次购买事件？",
+    "gold_sql": "SELECT SUM(purchase_events) AS total_purchases FROM kpi_monthly",
+    "expected_tables": [
+      "kpi_monthly"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "1659788"
+      ]
+    ]
+  },
+  {
+    "id": "Q004",
+    "tier": "L1_single_table",
+    "topic": "日级大盘",
+    "question": "11月日活用户（DAU）最高的是哪一天，DAU 是多少？",
+    "gold_sql": "SELECT day, dau FROM kpi_daily WHERE day >= DATE '2019-11-01' ORDER BY dau DESC LIMIT 1",
+    "expected_tables": [
+      "kpi_daily"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "2019-11-17",
+        "487501"
+      ]
+    ]
+  },
+  {
+    "id": "Q005",
+    "tier": "L1_single_table",
+    "topic": "日级大盘",
+    "question": "10月记录购买金额最高的前3天分别是哪几天及对应金额？",
+    "gold_sql": "SELECT day, ROUND(recorded_amount, 2) AS recorded_amount FROM kpi_daily WHERE day < DATE '2019-11-01' ORDER BY recorded_amount DESC LIMIT 3",
+    "expected_tables": [
+      "kpi_daily"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "2019-10-16",
+        "9747239.24"
+      ],
+      [
+        "2019-10-14",
+        "9356691.65"
+      ],
+      [
+        "2019-10-17",
+        "9026143.14"
+      ]
+    ]
+  },
+  {
+    "id": "Q006",
+    "tier": "L1_single_table",
+    "topic": "日级大盘",
+    "question": "11月平均每日活跃用户数（平均 DAU）是多少？",
+    "gold_sql": "SELECT ROUND(AVG(dau), 2) AS avg_dau FROM kpi_daily WHERE day >= DATE '2019-11-01'",
+    "expected_tables": [
+      "kpi_daily"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "287380.7"
+      ]
+    ]
+  },
+  {
+    "id": "Q007",
+    "tier": "L1_single_table",
+    "topic": "日级大盘",
+    "question": "双月中有多少天的记录购买金额超过了 1000 万美元？",
+    "gold_sql": "SELECT COUNT(*) AS days_over_10m FROM kpi_daily WHERE recorded_amount > 10000000",
+    "expected_tables": [
+      "kpi_daily"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "2"
+      ]
+    ]
+  },
+  {
+    "id": "Q008",
+    "tier": "L1_single_table",
+    "topic": "日级大盘",
+    "question": "10月日用户购买率（buyer_rate）最低的一天是哪天？",
+    "gold_sql": "SELECT day, ROUND(buyer_rate, 6) AS buyer_rate FROM kpi_daily WHERE day < DATE '2019-11-01' ORDER BY buyer_rate ASC LIMIT 1",
+    "expected_tables": [
+      "kpi_daily"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "0.073948"
+      ]
+    ]
+  },
+  {
+    "id": "Q009",
+    "tier": "L1_single_table",
+    "topic": "漏斗",
+    "question": "10月和11月各自的浏览到加购转化率（view_to_cart_pct）是多少？",
+    "gold_sql": "SELECT month, view_to_cart_pct FROM monthly_funnel ORDER BY month",
+    "expected_tables": [
+      "monthly_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "6.17"
+      ],
+      [
+        "2019-11-01",
+        "12.54"
+      ]
+    ]
+  },
+  {
+    "id": "Q010",
+    "tier": "L1_single_table",
+    "topic": "漏斗",
+    "question": "11月有效加购会话数最高的3天是哪几天？",
+    "gold_sql": "SELECT cart_day, carted FROM daily_cart_funnel WHERE month = DATE '2019-11-01' ORDER BY carted DESC LIMIT 3",
+    "expected_tables": [
+      "daily_cart_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "2019-11-15",
+        "254710"
+      ],
+      [
+        "2019-11-17",
+        "227136"
+      ],
+      [
+        "2019-11-16",
+        "224086"
+      ]
+    ]
+  },
+  {
+    "id": "Q011",
+    "tier": "L1_single_table",
+    "topic": "漏斗",
+    "question": "10月单日加购到购买转化率最高的是哪一天，转化率是多少？",
+    "gold_sql": "SELECT cart_day, cart_to_buy_pct FROM daily_cart_funnel WHERE month = DATE '2019-10-01' ORDER BY cart_to_buy_pct DESC LIMIT 1",
+    "expected_tables": [
+      "daily_cart_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "2019-10-07",
+        "57.5215"
+      ]
+    ]
+  },
+  {
+    "id": "Q012",
+    "tier": "L1_single_table",
+    "topic": "漏斗",
+    "question": "11月有多少天的日加购到购买转化率低于 45%？",
+    "gold_sql": "SELECT COUNT(*) AS low_days FROM daily_cart_funnel WHERE month = DATE '2019-11-01' AND cart_to_buy_pct < 45",
+    "expected_tables": [
+      "daily_cart_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "6"
+      ]
+    ]
+  },
+  {
+    "id": "Q013",
+    "tier": "L1_single_table",
+    "topic": "商品品类",
+    "question": "11月消费电子（electronics）品类的总浏览次数和总记录购买金额是多少？",
+    "gold_sql": "SELECT SUM(views) AS views, ROUND(SUM(recorded_amount), 2) AS amount FROM product_kpi WHERE month = DATE '2019-11-01' AND category = 'electronics'",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "21988192",
+        "205250118.21"
+      ]
+    ]
+  },
+  {
+    "id": "Q014",
+    "tier": "L1_single_table",
+    "topic": "商品品类",
+    "question": "10月记录购买金额排名前5的品类是哪些？",
+    "gold_sql": "SELECT category, ROUND(SUM(recorded_amount), 2) AS amount FROM product_kpi WHERE month = DATE '2019-10-01' GROUP BY category ORDER BY amount DESC LIMIT 5",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "electronics",
+        "176464168.36"
+      ],
+      [
+        "unknown",
+        "22924937.13"
+      ],
+      [
+        "appliances",
+        "13583121.92"
+      ]
+    ]
+  },
+  {
+    "id": "Q015",
+    "tier": "L1_single_table",
+    "topic": "商品品牌",
+    "question": "11月 apple 品牌的总购买次数和总记录购买金额是多少？",
+    "gold_sql": "SELECT SUM(purchases) AS purchases, ROUND(SUM(recorded_amount), 2) AS amount FROM product_kpi WHERE month = DATE '2019-11-01' AND brand = 'apple'",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "166064",
+        "127512524.88"
+      ]
+    ]
+  },
+  {
+    "id": "Q016",
+    "tier": "L1_single_table",
+    "topic": "商品品牌",
+    "question": "11月 samsung 品牌在哪些品类下有销售记录（购买次数 > 0），按金额降序排列？",
+    "gold_sql": "SELECT category, SUM(purchases) AS purchases, ROUND(SUM(recorded_amount), 2) AS amount FROM product_kpi WHERE month = DATE '2019-11-01' AND brand = 'samsung' AND purchases > 0 GROUP BY category ORDER BY amount DESC",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "electronics",
+        "182632",
+        "50677300.66"
+      ],
+      [
+        "appliances",
+        "15359",
+        "3987372.28"
+      ],
+      [
+        "computers",
+        "668",
+        "125606.9"
+      ]
+    ]
+  },
+  {
+    "id": "Q017",
+    "tier": "L1_single_table",
+    "topic": "商品品牌",
+    "question": "11月家用电器（appliances）品类中记录购买金额前5的品牌是哪些？",
+    "gold_sql": "SELECT brand, ROUND(SUM(recorded_amount), 2) AS amount FROM product_kpi WHERE month = DATE '2019-11-01' AND category = 'appliances' AND brand <> 'unknown' GROUP BY brand ORDER BY amount DESC LIMIT 5",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "samsung",
+        "3987372.28"
+      ],
+      [
+        "lg",
+        "2770764.4"
+      ],
+      [
+        "indesit",
+        "1306939.33"
+      ]
+    ]
+  },
+  {
+    "id": "Q018",
+    "tier": "L1_single_table",
+    "topic": "商品价格带",
+    "question": "11月 500+ 价格带的总购买次数和总记录金额是多少？",
+    "gold_sql": "SELECT SUM(purchases) AS purchases, ROUND(SUM(recorded_amount), 2) AS amount FROM product_kpi WHERE month = DATE '2019-11-01' AND price_band = '500+'",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "162131",
+        "150194538.75"
+      ]
+    ]
+  },
+  {
+    "id": "Q019",
+    "tier": "L1_single_table",
+    "topic": "商品价格带",
+    "question": "10月各价格带的浏览总数从高到低排序是什么？",
+    "gold_sql": "SELECT price_band, SUM(views) AS views FROM product_kpi WHERE month = DATE '2019-10-01' GROUP BY price_band ORDER BY views DESC",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "100-<250",
+        "12043107"
+      ],
+      [
+        "0-<50",
+        "7758350"
+      ],
+      [
+        "250-<500",
+        "7711925"
+      ]
+    ]
+  },
+  {
+    "id": "Q020",
+    "tier": "L1_single_table",
+    "topic": "人群分层",
+    "question": "历史买家总人数（segments_summary 汇总）是多少？",
+    "gold_sql": "SELECT SUM(users) AS total_buyers FROM segments_summary",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "697470"
+      ]
+    ]
+  },
+  {
+    "id": "Q021",
+    "tier": "L1_single_table",
+    "topic": "人群分层",
+    "question": "RFM 分群中近期高价值人群（recent_high_value）共有多少人？",
+    "gold_sql": "SELECT SUM(users) AS users FROM segments_summary WHERE segment = 'recent_high_value'",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "91375"
+      ]
+    ]
+  },
+  {
+    "id": "Q022",
+    "tier": "L1_single_table",
+    "topic": "人群分层",
+    "question": "K-means 4 个簇（cluster 0~3）各自包含多少买家？",
+    "gold_sql": "SELECT cluster, SUM(users) AS users FROM segments_summary GROUP BY cluster ORDER BY cluster",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 4,
+    "gold_preview": [
+      [
+        "0",
+        "258841"
+      ],
+      [
+        "1",
+        "278605"
+      ],
+      [
+        "2",
+        "71719"
+      ]
+    ]
+  },
+  {
+    "id": "Q023",
+    "tier": "L1_single_table",
+    "topic": "人群分层",
+    "question": "中位累计金额（median_amount）最高的 3 个 RFM×K-means 子群是哪些？",
+    "gold_sql": "SELECT segment, cluster, users, median_amount FROM segments_summary ORDER BY median_amount DESC LIMIT 3",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "dormant_30d",
+        "2",
+        "8695",
+        "2309.81"
+      ],
+      [
+        "recent_high_value",
+        "2",
+        "40290",
+        "2207.9700000000003"
+      ],
+      [
+        "recent_high_value",
+        "0",
+        "37158",
+        "1081.01"
+      ]
+    ]
+  },
+  {
+    "id": "Q024",
+    "tier": "L1_single_table",
+    "topic": "模型评估",
+    "question": "查询 LightGBM 模型在测试集上的 ROC-AUC 和 Average Precision。",
+    "gold_sql": "SELECT ROUND(roc_auc, 4) AS roc_auc, ROUND(average_precision, 4) AS average_precision FROM model_metrics WHERE model = 'lightgbm' AND split = 'test'",
+    "expected_tables": [
+      "model_metrics"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "0.7843",
+        "0.1531"
+      ]
+    ]
+  },
+  {
+    "id": "Q025",
+    "tier": "L1_single_table",
+    "topic": "模型评估",
+    "question": "验证集上 Logistic 回归和 LightGBM 的 Top 10% 提升倍数（top_10pct_lift）分别是多少？",
+    "gold_sql": "SELECT model, ROUND(top_10pct_lift, 2) AS top_10pct_lift FROM model_metrics WHERE split = 'validation' ORDER BY top_10pct_lift DESC",
+    "expected_tables": [
+      "model_metrics"
+    ],
+    "pitfall": "",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "lightgbm",
+        "3.68"
+      ],
+      [
+        "logistic",
+        "3.6"
+      ]
+    ]
+  },
+  {
+    "id": "Q026",
+    "tier": "L1_single_table",
+    "topic": "SHAP归因",
+    "question": "按平均绝对 SHAP 值从高到低列出全部 5 个模型特征。",
+    "gold_sql": "SELECT feature, ROUND(mean_abs_shap, 4) AS mean_abs_shap, ROUND(mean_shap, 4) AS mean_shap FROM lightgbm_shap ORDER BY mean_abs_shap DESC",
+    "expected_tables": [
+      "lightgbm_shap"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "views_14d",
+        "0.3032",
+        "-0.0011"
+      ],
+      [
+        "days_since_active",
+        "0.2423",
+        "-0.0384"
+      ],
+      [
+        "carts_14d",
+        "0.2279",
+        "0.0028"
+      ]
+    ]
+  },
+  {
+    "id": "Q027",
+    "tier": "L1_single_table",
+    "topic": "数据质量",
+    "question": "原始清洗日志总共有多少行，购买价格 P99 是多少？",
+    "gold_sql": "SELECT raw_rows, ROUND(purchase_price_p99, 2) AS purchase_price_p99 FROM cleaning_summary",
+    "expected_tables": [
+      "cleaning_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "109950743",
+        "1612.99"
+      ]
+    ]
+  },
+  {
+    "id": "Q028",
+    "tier": "L1_single_table",
+    "topic": "数据质量",
+    "question": "10月和11月各自缺失 session_id 的事件行数是多少？",
+    "gold_sql": "SELECT month, missing_session_id FROM qa_month ORDER BY month",
+    "expected_tables": [
+      "qa_month"
+    ],
+    "pitfall": "",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "2"
+      ],
+      [
+        "2019-11-01",
+        "10"
+      ]
+    ]
+  },
+  {
+    "id": "Q029",
+    "tier": "L1_single_table",
+    "topic": "数据质量",
+    "question": "10月和11月的额外重复匹配购买记录行数分别是多少？",
+    "gold_sql": "SELECT month, extra_matching_rows FROM purchase_duplicate_audit ORDER BY month",
+    "expected_tables": [
+      "purchase_duplicate_audit"
+    ],
+    "pitfall": "",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "76"
+      ],
+      [
+        "2019-11-01",
+        "9"
+      ]
+    ]
+  },
+  {
+    "id": "Q030",
+    "tier": "L1_single_table",
+    "topic": "留存",
+    "question": "2019-10-01 队列的 D1、D7、D30 留存用户数和留存率分别是多少？",
+    "gold_sql": "SELECT day_n, retained_users, ROUND(100.0 * retention_rate, 2) AS retention_pct FROM retention WHERE cohort_date = DATE '2019-10-01' ORDER BY day_n",
+    "expected_tables": [
+      "retention"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "1",
+        "32862",
+        "17.28"
+      ],
+      [
+        "7",
+        "22402",
+        "11.78"
+      ],
+      [
+        "30",
+        "14666",
+        "7.71"
+      ]
+    ]
+  },
+  {
+    "id": "Q031",
+    "tier": "L2_multi_table",
+    "topic": "双月环比",
+    "question": "计算 11 月相比 10 月的记录购买金额环比增长率（%）和月活环比增长率（%）。",
+    "gold_sql": "SELECT ROUND(100.0 * (MAX(CASE WHEN month=DATE '2019-11-01' THEN recorded_amount END) - MAX(CASE WHEN month=DATE '2019-10-01' THEN recorded_amount END)) / MAX(CASE WHEN month=DATE '2019-10-01' THEN recorded_amount END), 2) AS amount_mom_pct, ROUND(100.0 * (MAX(CASE WHEN month=DATE '2019-11-01' THEN active_users END) - MAX(CASE WHEN month=DATE '2019-10-01' THEN active_users END)) / MAX(CASE WHEN month=DATE '2019-10-01' THEN active_users END), 2) AS mau_mom_pct FROM kpi_monthly",
+    "expected_tables": [
+      "kpi_monthly"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "19.67",
+        "22.3"
+      ]
+    ]
+  },
+  {
+    "id": "Q032",
+    "tier": "L2_multi_table",
+    "topic": "双月环比",
+    "question": "11月相比10月每买家记录金额（amount_per_buyer）变动了多少美元，跌幅百分比是多少？",
+    "gold_sql": "SELECT ROUND(MAX(CASE WHEN month=DATE '2019-11-01' THEN amount_per_buyer END) - MAX(CASE WHEN month=DATE '2019-10-01' THEN amount_per_buyer END), 2) AS delta_usd, ROUND(100.0 * (MAX(CASE WHEN month=DATE '2019-11-01' THEN amount_per_buyer END) - MAX(CASE WHEN month=DATE '2019-10-01' THEN amount_per_buyer END)) / MAX(CASE WHEN month=DATE '2019-10-01' THEN amount_per_buyer END), 2) AS delta_pct FROM kpi_monthly",
+    "expected_tables": [
+      "kpi_monthly"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "-39.35",
+        "-5.94"
+      ]
+    ]
+  },
+  {
+    "id": "Q033",
+    "tier": "L2_multi_table",
+    "topic": "多表关联",
+    "question": "关联 kpi_monthly 和 monthly_funnel，输出双月各自的月活、记录金额和加购到购买转化率。",
+    "gold_sql": "SELECT k.month, k.active_users, ROUND(k.recorded_amount, 2) AS recorded_amount, f.cart_to_buy_pct FROM kpi_monthly k JOIN monthly_funnel f ON k.month = f.month ORDER BY k.month",
+    "expected_tables": [
+      "kpi_monthly",
+      "monthly_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "3022290",
+        "229957502.27",
+        "50.67"
+      ],
+      [
+        "2019-11-01",
+        "3696117",
+        "275194890.5",
+        "37.11"
+      ]
+    ]
+  },
+  {
+    "id": "Q034",
+    "tier": "L2_multi_table",
+    "topic": "多表关联",
+    "question": "关联 kpi_daily 和 daily_cart_funnel，查出 11 月记录购买金额最高的 5 天对应的加购到购买转化率。",
+    "gold_sql": "SELECT k.day, ROUND(k.recorded_amount, 2) AS recorded_amount, f.cart_to_buy_pct FROM kpi_daily k JOIN daily_cart_funnel f ON k.day = f.cart_day WHERE k.day >= DATE '2019-11-01' ORDER BY k.recorded_amount DESC LIMIT 5",
+    "expected_tables": [
+      "kpi_daily",
+      "daily_cart_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "2019-11-17",
+        "57774481.92",
+        "58.1462"
+      ],
+      [
+        "2019-11-16",
+        "23442969.87",
+        "20.9536"
+      ],
+      [
+        "2019-11-29",
+        "9635318.38",
+        "47.3338"
+      ]
+    ]
+  },
+  {
+    "id": "Q035",
+    "tier": "L2_multi_table",
+    "topic": "多表关联",
+    "question": "关联 kpi_daily 和 daily_cart_funnel，找出 11 月 DAU 超过 30 万且加购转化率低于 45% 的所有日期。",
+    "gold_sql": "SELECT k.day, k.dau, f.cart_to_buy_pct FROM kpi_daily k JOIN daily_cart_funnel f ON k.day = f.cart_day WHERE k.day >= DATE '2019-11-01' AND k.dau > 300000 AND f.cart_to_buy_pct < 45 ORDER BY k.day",
+    "expected_tables": [
+      "kpi_daily",
+      "daily_cart_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "2019-11-14",
+        "308842",
+        "20.6503"
+      ],
+      [
+        "2019-11-15",
+        "379786",
+        "0.0004"
+      ],
+      [
+        "2019-11-16",
+        "487327",
+        "20.9536"
+      ]
+    ]
+  },
+  {
+    "id": "Q036",
+    "tier": "L2_multi_table",
+    "topic": "品类占比",
+    "question": "11月消费电子（electronics）记录购买金额占 11 月全品类总金额的百分比是多少？",
+    "gold_sql": "SELECT ROUND(100.0 * SUM(CASE WHEN category='electronics' THEN recorded_amount ELSE 0 END) / SUM(recorded_amount), 2) AS electronics_share_pct FROM product_kpi WHERE month = DATE '2019-11-01'",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "74.58"
+      ]
+    ]
+  },
+  {
+    "id": "Q037",
+    "tier": "L2_multi_table",
+    "topic": "品类环比",
+    "question": "对比 10 月和 11 月前 5 大主力品类的记录金额和环比增长率。",
+    "gold_sql": "WITH m AS (SELECT category, SUM(CASE WHEN month=DATE '2019-10-01' THEN recorded_amount ELSE 0 END) AS oct_amt, SUM(CASE WHEN month=DATE '2019-11-01' THEN recorded_amount ELSE 0 END) AS nov_amt FROM product_kpi GROUP BY category) SELECT category, ROUND(oct_amt, 2) AS oct_amt, ROUND(nov_amt, 2) AS nov_amt, ROUND(100.0 * (nov_amt - oct_amt) / NULLIF(oct_amt, 0), 2) AS mom_pct FROM m ORDER BY nov_amt DESC LIMIT 5",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "electronics",
+        "176464168.36",
+        "205250118.21",
+        "16.31"
+      ],
+      [
+        "unknown",
+        "22924937.13",
+        "29880506.68",
+        "30.34"
+      ],
+      [
+        "appliances",
+        "13583121.92",
+        "18640501.67",
+        "37.23"
+      ]
+    ]
+  },
+  {
+    "id": "Q038",
+    "tier": "L2_multi_table",
+    "topic": "价格带占比",
+    "question": "计算 11 月各价格带的记录购买金额占比和购买笔数占比。",
+    "gold_sql": "WITH p AS (SELECT price_band, SUM(purchases) AS buys, SUM(recorded_amount) AS amt FROM product_kpi WHERE month = DATE '2019-11-01' GROUP BY price_band) SELECT price_band, ROUND(100.0 * amt / SUM(amt) OVER (), 2) AS amt_share_pct, ROUND(100.0 * buys / SUM(buys) OVER (), 2) AS buy_share_pct FROM p ORDER BY amt DESC",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "500+",
+        "54.58",
+        "17.68"
+      ],
+      [
+        "250-<500",
+        "20.89",
+        "17.69"
+      ],
+      [
+        "100-<250",
+        "19.76",
+        "35.52"
+      ]
+    ]
+  },
+  {
+    "id": "Q039",
+    "tier": "L2_multi_table",
+    "topic": "价格带环比",
+    "question": "11月相比10月，哪个价格带的记录购买金额净增量（美元）最大？",
+    "gold_sql": "SELECT price_band, ROUND(SUM(CASE WHEN month=DATE '2019-11-01' THEN recorded_amount ELSE 0 END) - SUM(CASE WHEN month=DATE '2019-10-01' THEN recorded_amount ELSE 0 END), 2) AS delta_amt FROM product_kpi GROUP BY price_band ORDER BY delta_amt DESC LIMIT 1",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "500+",
+        "22991255.49"
+      ]
+    ]
+  },
+  {
+    "id": "Q040",
+    "tier": "L2_multi_table",
+    "topic": "品牌占比",
+    "question": "11月消费电子（electronics）品类中，apple 和 samsung 两家合计占该品类总金额的百分比是多少？",
+    "gold_sql": "SELECT ROUND(100.0 * SUM(CASE WHEN brand IN ('apple','samsung') THEN recorded_amount ELSE 0 END) / SUM(recorded_amount), 2) AS top2_share_pct FROM product_kpi WHERE month = DATE '2019-11-01' AND category = 'electronics'",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "85.65"
+      ]
+    ]
+  },
+  {
+    "id": "Q041",
+    "tier": "L2_multi_table",
+    "topic": "品牌环比",
+    "question": "比较 apple、samsung、xiaomi 三个品牌在 10 月和 11 月的总记录购买金额和环比增速。",
+    "gold_sql": "SELECT brand, ROUND(SUM(CASE WHEN month=DATE '2019-10-01' THEN recorded_amount ELSE 0 END), 2) AS oct_amt, ROUND(SUM(CASE WHEN month=DATE '2019-11-01' THEN recorded_amount ELSE 0 END), 2) AS nov_amt, ROUND(100.0 * (SUM(CASE WHEN month=DATE '2019-11-01' THEN recorded_amount ELSE 0 END) - SUM(CASE WHEN month=DATE '2019-10-01' THEN recorded_amount ELSE 0 END)) / NULLIF(SUM(CASE WHEN month=DATE '2019-10-01' THEN recorded_amount ELSE 0 END), 0), 2) AS mom_pct FROM product_kpi WHERE brand IN ('apple','samsung','xiaomi') GROUP BY brand ORDER BY nov_amt DESC",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "apple",
+        "111209268.82",
+        "127512524.88",
+        "14.66"
+      ],
+      [
+        "samsung",
+        "46407532.61",
+        "54869880.87",
+        "18.23"
+      ],
+      [
+        "xiaomi",
+        "9194033.29",
+        "11259865.96",
+        "22.47"
+      ]
+    ]
+  },
+  {
+    "id": "Q042",
+    "tier": "L2_multi_table",
+    "topic": "品牌转化",
+    "question": "11月购买次数超过 10,000 次的品牌中，浏览到购买转化率（purchases/views）最高的前5个品牌是谁？",
+    "gold_sql": "SELECT brand, SUM(views) AS views, SUM(purchases) AS purchases, ROUND(100.0 * SUM(purchases) / NULLIF(SUM(views), 0), 2) AS view_to_buy_pct FROM product_kpi WHERE month = DATE '2019-11-01' AND brand <> 'unknown' GROUP BY brand HAVING SUM(purchases) > 10000 ORDER BY view_to_buy_pct DESC LIMIT 5",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "apple",
+        "5603650",
+        "166064",
+        "2.96"
+      ],
+      [
+        "cordiant",
+        "595101",
+        "16983",
+        "2.85"
+      ],
+      [
+        "samsung",
+        "7091998",
+        "200027",
+        "2.82"
+      ]
+    ]
+  },
+  {
+    "id": "Q043",
+    "tier": "L2_multi_table",
+    "topic": "品类转化",
+    "question": "11月各品类中，浏览到加购率（carts/views）最高的前5个品类是哪些？",
+    "gold_sql": "SELECT category, ROUND(100.0 * SUM(carts) / NULLIF(SUM(views), 0), 2) AS view_to_cart_pct FROM product_kpi WHERE month = DATE '2019-11-01' GROUP BY category ORDER BY view_to_cart_pct DESC LIMIT 5",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "electronics",
+        "6.93"
+      ],
+      [
+        "medicine",
+        "6.14"
+      ],
+      [
+        "stationery",
+        "5.39"
+      ]
+    ]
+  },
+  {
+    "id": "Q044",
+    "tier": "L2_multi_table",
+    "topic": "人群结构",
+    "question": "计算 RFM 三类运营人群（recent_high_value, potential, dormant_30d）的人数及占总买家的比例。",
+    "gold_sql": "WITH s AS (SELECT segment, SUM(users) AS users FROM segments_summary GROUP BY segment) SELECT segment, users, ROUND(100.0 * users / SUM(users) OVER (), 2) AS share_pct FROM s ORDER BY users DESC",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "potential",
+        "350263",
+        "50.22"
+      ],
+      [
+        "dormant_30d",
+        "255832",
+        "36.68"
+      ],
+      [
+        "recent_high_value",
+        "91375",
+        "13.1"
+      ]
+    ]
+  },
+  {
+    "id": "Q045",
+    "tier": "L2_multi_table",
+    "topic": "人群结构",
+    "question": "在 30 日沉睡人群（dormant_30d）中，各个 cluster 的人数占比和中位累计金额分别是多少？",
+    "gold_sql": "SELECT cluster, users, ROUND(100.0 * users / SUM(users) OVER (), 2) AS share_pct, median_amount FROM segments_summary WHERE segment = 'dormant_30d' ORDER BY median_amount DESC",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "2",
+        "8695",
+        "3.4",
+        "2309.81"
+      ],
+      [
+        "0",
+        "105201",
+        "41.12",
+        "535.63"
+      ],
+      [
+        "1",
+        "141936",
+        "55.48",
+        "115.81"
+      ]
+    ]
+  },
+  {
+    "id": "Q046",
+    "tier": "L2_multi_table",
+    "topic": "人群结构",
+    "question": "计算三类 RFM 人群按人数加权后的平均中位近度（days）和平均中位累计金额。",
+    "gold_sql": "SELECT segment, ROUND(SUM(users * median_recency_days) / SUM(users), 2) AS weighted_recency, ROUND(SUM(users * median_amount) / SUM(users), 2) AS weighted_amount FROM segments_summary GROUP BY segment ORDER BY weighted_amount DESC",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "recent_high_value",
+        "8.24",
+        "1566.55"
+      ],
+      [
+        "dormant_30d",
+        "44.35",
+        "363.01"
+      ],
+      [
+        "potential",
+        "12.52",
+        "264.6"
+      ]
+    ]
+  },
+  {
+    "id": "Q047",
+    "tier": "L2_multi_table",
+    "topic": "多表对账",
+    "question": "关联 qa_month 和 kpi_monthly，对比双月总购买事件数是否完全一致。",
+    "gold_sql": "SELECT q.month, q.purchase_events AS qa_purchases, k.purchase_events AS kpi_purchases, q.purchase_events - k.purchase_events AS diff FROM qa_month q JOIN kpi_monthly k ON q.month = k.month ORDER BY q.month",
+    "expected_tables": [
+      "qa_month",
+      "kpi_monthly"
+    ],
+    "pitfall": "",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "742849",
+        "742849",
+        "0"
+      ],
+      [
+        "2019-11-01",
+        "916939",
+        "916939",
+        "0"
+      ]
+    ]
+  },
+  {
+    "id": "Q048",
+    "tier": "L2_multi_table",
+    "topic": "多表对账",
+    "question": "关联 purchase_duplicate_audit 和 kpi_monthly，计算双月去重后金额与全量金额的差异百分比。",
+    "gold_sql": "SELECT d.month, ROUND(d.amount_all_rows - d.amount_one_per_match, 2) AS diff_usd, ROUND(100.0 * (d.amount_all_rows - d.amount_one_per_match) / d.amount_all_rows, 4) AS diff_pct FROM purchase_duplicate_audit d JOIN kpi_monthly k ON d.month = k.month ORDER BY d.month",
+    "expected_tables": [
+      "purchase_duplicate_audit",
+      "kpi_monthly"
+    ],
+    "pitfall": "",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "24289.64",
+        "0.0106"
+      ],
+      [
+        "2019-11-01",
+        "1809.69",
+        "0.0007"
+      ]
+    ]
+  },
+  {
+    "id": "Q049",
+    "tier": "L2_multi_table",
+    "topic": "多表关联",
+    "question": "关联 kpi_daily 和 daily_anomaly，查看 11/14 至 11/17 四天每天的 DAU、加购事件数和购买事件数。",
+    "gold_sql": "SELECT a.event_day, k.dau, a.cart_events, a.purchase_events FROM daily_anomaly a JOIN kpi_daily k ON a.event_day = k.day ORDER BY a.event_day",
+    "expected_tables": [
+      "daily_anomaly",
+      "kpi_daily"
+    ],
+    "pitfall": "",
+    "gold_row_count": 4,
+    "gold_preview": [
+      [
+        "2019-11-14",
+        "308842",
+        "170472",
+        "22124"
+      ],
+      [
+        "2019-11-15",
+        "379786",
+        "483305",
+        "0"
+      ],
+      [
+        "2019-11-16",
+        "487327",
+        "406778",
+        "68247"
+      ]
+    ]
+  },
+  {
+    "id": "Q050",
+    "tier": "L2_multi_table",
+    "topic": "多表关联",
+    "question": "关联 retention 和 kpi_daily，查出 10 月 DAU 最高的 5 天对应的次日留存率（D1）。",
+    "gold_sql": "SELECT k.day, k.dau, ROUND(100.0 * r.retention_rate, 2) AS d1_pct FROM kpi_daily k JOIN retention r ON k.day = r.cohort_date WHERE k.day < DATE '2019-11-01' AND r.day_n = 1 AND r.observable = TRUE ORDER BY k.dau DESC LIMIT 5",
+    "expected_tables": [
+      "kpi_daily",
+      "retention"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "2019-10-20",
+        "231849",
+        "8.5"
+      ],
+      [
+        "2019-10-11",
+        "230533",
+        "9.58"
+      ],
+      [
+        "2019-10-16",
+        "230199",
+        "8.91"
+      ]
+    ]
+  },
+  {
+    "id": "Q051",
+    "tier": "L2_multi_table",
+    "topic": "时间聚合",
+    "question": "按星期几（周日0~周六6）统计 10 月日均记录购买金额和日均 DAU。",
+    "gold_sql": "SELECT EXTRACT(DOW FROM day) AS dow, ROUND(AVG(recorded_amount), 2) AS avg_amount, ROUND(AVG(dau), 0) AS avg_dau FROM kpi_daily WHERE day < DATE '2019-11-01' GROUP BY dow ORDER BY dow",
+    "expected_tables": [
+      "kpi_daily"
+    ],
+    "pitfall": "",
+    "gold_row_count": 7,
+    "gold_preview": [
+      [
+        "0",
+        "7477360.28",
+        "213090.0"
+      ],
+      [
+        "1",
+        "7539810.99",
+        "204218.0"
+      ],
+      [
+        "2",
+        "7219398.61",
+        "211616.0"
+      ]
+    ]
+  },
+  {
+    "id": "Q052",
+    "tier": "L2_multi_table",
+    "topic": "时间聚合",
+    "question": "按 UTC 小时（0~23）统计 10 月全月各小时的累计购买事件数，找出购买最旺盛的前3个小时。",
+    "gold_sql": "SELECT EXTRACT(HOUR FROM hour_utc) AS hr, SUM(purchase_events) AS purchases FROM hourly_events WHERE hour_utc < TIMESTAMP '2019-11-01 00:00:00' GROUP BY hr ORDER BY purchases DESC LIMIT 3",
+    "expected_tables": [
+      "hourly_events"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "8",
+        "55197"
+      ],
+      [
+        "9",
+        "55183"
+      ],
+      [
+        "7",
+        "53406"
+      ]
+    ]
+  },
+  {
+    "id": "Q053",
+    "tier": "L2_multi_table",
+    "topic": "模型对比",
+    "question": "在验证集上，LightGBM 相比 Logistic 回归在 ROC-AUC 和 Average Precision 上分别提升了多少？",
+    "gold_sql": "SELECT ROUND(MAX(CASE WHEN model='lightgbm' THEN roc_auc END) - MAX(CASE WHEN model='logistic' THEN roc_auc END), 4) AS auc_gain, ROUND(MAX(CASE WHEN model='lightgbm' THEN average_precision END) - MAX(CASE WHEN model='logistic' THEN average_precision END), 4) AS ap_gain FROM model_metrics WHERE split = 'validation'",
+    "expected_tables": [
+      "model_metrics"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "0.0047",
+        "0.011"
+      ]
+    ]
+  },
+  {
+    "id": "Q054",
+    "tier": "L2_multi_table",
+    "topic": "SHAP占比",
+    "question": "计算每个特征的 mean_abs_shap 占全部 5 个特征总重要性的百分比。",
+    "gold_sql": "SELECT feature, ROUND(100.0 * mean_abs_shap / SUM(mean_abs_shap) OVER (), 2) AS importance_pct FROM lightgbm_shap ORDER BY importance_pct DESC",
+    "expected_tables": [
+      "lightgbm_shap"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "views_14d",
+        "31.17"
+      ],
+      [
+        "days_since_active",
+        "24.92"
+      ],
+      [
+        "carts_14d",
+        "23.43"
+      ]
+    ]
+  },
+  {
+    "id": "Q055",
+    "tier": "L2_multi_table",
+    "topic": "价格带品牌",
+    "question": "11月 500+ 高客单价格带中，金额排名前5的品牌是哪些？",
+    "gold_sql": "SELECT brand, ROUND(SUM(recorded_amount), 2) AS amount, SUM(purchases) AS purchases FROM product_kpi WHERE month = DATE '2019-11-01' AND price_band = '500+' AND brand <> 'unknown' GROUP BY brand ORDER BY amount DESC LIMIT 5",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "apple",
+        "110174580.31",
+        "110576"
+      ],
+      [
+        "samsung",
+        "18980787.38",
+        "24787"
+      ],
+      [
+        "acer",
+        "2342953.94",
+        "3183"
+      ]
+    ]
+  },
+  {
+    "id": "Q056",
+    "tier": "L2_multi_table",
+    "topic": "价格带品类",
+    "question": "11月电脑办公（computers）品类在各价格带的记录购买金额占比是多少？",
+    "gold_sql": "WITH c AS (SELECT price_band, SUM(recorded_amount) AS amt FROM product_kpi WHERE month = DATE '2019-11-01' AND category = 'computers' GROUP BY price_band) SELECT price_band, ROUND(amt, 2) AS amount, ROUND(100.0 * amt / SUM(amt) OVER (), 2) AS share_pct FROM c ORDER BY amt DESC",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "500+",
+        "8858670.37",
+        "63.3"
+      ],
+      [
+        "250-<500",
+        "3676518.95",
+        "26.27"
+      ],
+      [
+        "100-<250",
+        "1155570.61",
+        "8.26"
+      ]
+    ]
+  },
+  {
+    "id": "Q057",
+    "tier": "L2_multi_table",
+    "topic": "漏斗对比",
+    "question": "比较 10 月和 11 月浏览到购买转化率（view_to_buy_pct）的变化（百分点）。",
+    "gold_sql": "SELECT ROUND(MAX(CASE WHEN month=DATE '2019-11-01' THEN view_to_buy_pct END) - MAX(CASE WHEN month=DATE '2019-10-01' THEN view_to_buy_pct END), 2) AS delta_pp FROM monthly_funnel",
+    "expected_tables": [
+      "monthly_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "1.53"
+      ]
+    ]
+  },
+  {
+    "id": "Q058",
+    "tier": "L2_multi_table",
+    "topic": "数据质量",
+    "question": "计算全量 1.1 亿条事件中，品类缺失率和品牌缺失率各占多少百分比？",
+    "gold_sql": "SELECT ROUND(100.0 * missing_category / raw_rows, 2) AS cat_missing_pct, ROUND(100.0 * missing_brand / raw_rows, 2) AS brand_missing_pct FROM cleaning_summary",
+    "expected_tables": [
+      "cleaning_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "32.21",
+        "13.94"
+      ]
+    ]
+  },
+  {
+    "id": "Q059",
+    "tier": "L2_multi_table",
+    "topic": "数据质量",
+    "question": "统计双月总浏览事件、总加购事件、总购买事件以及加购事件占总事件的比例。",
+    "gold_sql": "SELECT SUM(view_events) AS views, SUM(cart_events) AS carts, SUM(purchase_events) AS purchases, ROUND(100.0 * SUM(cart_events) / SUM(event_rows), 2) AS cart_event_pct FROM qa_month",
+    "expected_tables": [
+      "qa_month"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "104335509",
+        "3955446",
+        "1659788",
+        "3.6"
+      ]
+    ]
+  },
+  {
+    "id": "Q060",
+    "tier": "L2_multi_table",
+    "topic": "大盘拆解",
+    "question": "11月记录购买金额较10月增长的净额中，月活拉动（traffic_effect）占总净增长（actual_change）的百分比是多少？",
+    "gold_sql": "SELECT ROUND(100.0 * traffic_effect / actual_change, 2) AS traffic_share_pct FROM amount_bridge",
+    "expected_tables": [
+      "amount_bridge"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "113.33"
+      ]
+    ]
+  },
+  {
+    "id": "Q061",
+    "tier": "L3_metric_pitfall",
+    "topic": "口径辨析",
+    "question": "11月同会话有序加购到购买转化率（原始全量）和用户级购买率（buyer_rate）分别是多少（均以百分数表示）？",
+    "gold_sql": "SELECT f.cart_to_buy_pct, ROUND(100.0 * k.buyer_rate, 2) AS buyer_rate_pct FROM monthly_funnel f JOIN kpi_monthly k ON f.month = k.month WHERE f.month = DATE '2019-11-01'",
+    "expected_tables": [
+      "monthly_funnel",
+      "kpi_monthly"
+    ],
+    "pitfall": "区分会话级加购转化率与用户级购买率",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "37.11",
+        "11.95"
+      ]
+    ]
+  },
+  {
+    "id": "Q062",
+    "tier": "L3_metric_pitfall",
+    "topic": "剔除空窗",
+    "question": "剔除 11/14 至 11/17 采集空窗队列后，11 月真实加购到购买转化率是多少？较未剔除前提升了多少个百分点？",
+    "gold_sql": "SELECT MAX(CASE WHEN scope='nov_exclude_14_17' THEN cart_to_buy_pct END) AS clean_pct, ROUND(MAX(CASE WHEN scope='nov_exclude_14_17' THEN cart_to_buy_pct END) - MAX(CASE WHEN scope='nov_full' THEN cart_to_buy_pct END), 2) AS lift_pp FROM sensitivity",
+    "expected_tables": [
+      "sensitivity"
+    ],
+    "pitfall": "使用 sensitivity 口径",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "47.59",
+        "10.48"
+      ]
+    ]
+  },
+  {
+    "id": "Q063",
+    "tier": "L3_metric_pitfall",
+    "topic": "剔除空窗",
+    "question": "剔除 11/14 至 11/17 采集空窗后，11 月加购转化率相比 10 月基期仍存在多少个百分点的真实流失？",
+    "gold_sql": "SELECT ROUND(MAX(CASE WHEN scope='nov_exclude_14_17' THEN cart_to_buy_pct END) - MAX(CASE WHEN scope='oct_full' THEN cart_to_buy_pct END), 2) AS real_loss_pp FROM sensitivity",
+    "expected_tables": [
+      "sensitivity"
+    ],
+    "pitfall": "真实流失口径",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "-3.08"
+      ]
+    ]
+  },
+  {
+    "id": "Q064",
+    "tier": "L3_metric_pitfall",
+    "topic": "加权转化",
+    "question": "从 daily_cart_funnel 计算 11 月上半月（11/01 至 11/13）的总体加权加购到购买转化率。",
+    "gold_sql": "SELECT ROUND(100.0 * SUM(purchased) / SUM(carted), 2) AS weighted_pct FROM daily_cart_funnel WHERE cart_day BETWEEN DATE '2019-11-01' AND DATE '2019-11-13'",
+    "expected_tables": [
+      "daily_cart_funnel"
+    ],
+    "pitfall": "禁止直接 AVG(cart_to_buy_pct)",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "47.23"
+      ]
+    ]
+  },
+  {
+    "id": "Q065",
+    "tier": "L3_metric_pitfall",
+    "topic": "加权转化",
+    "question": "从 daily_cart_funnel 计算 11 月下半月（11/18 至 11/30）的总体加权加购到购买转化率。",
+    "gold_sql": "SELECT ROUND(100.0 * SUM(purchased) / SUM(carted), 2) AS weighted_pct FROM daily_cart_funnel WHERE cart_day BETWEEN DATE '2019-11-18' AND DATE '2019-11-30'",
+    "expected_tables": [
+      "daily_cart_funnel"
+    ],
+    "pitfall": "禁止直接 AVG(cart_to_buy_pct)",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "47.81"
+      ]
+    ]
+  },
+  {
+    "id": "Q066",
+    "tier": "L3_metric_pitfall",
+    "topic": "加权转化",
+    "question": "对比 11 月正常样本周（2019-11-04 至 2019-11-10）与异常四天（2019-11-14 至 2019-11-17）的加权加购转化率。",
+    "gold_sql": "SELECT CASE WHEN cart_day BETWEEN DATE '2019-11-04' AND DATE '2019-11-10' THEN 'normal_week' ELSE 'anomaly_4d' END AS period, ROUND(100.0 * SUM(purchased) / SUM(carted), 2) AS weighted_pct FROM daily_cart_funnel WHERE cart_day BETWEEN DATE '2019-11-04' AND DATE '2019-11-10' OR cart_day BETWEEN DATE '2019-11-14' AND DATE '2019-11-17' GROUP BY period ORDER BY period",
+    "expected_tables": [
+      "daily_cart_funnel"
+    ],
+    "pitfall": "多日加权转化口径",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "anomaly_4d",
+        "24.83"
+      ],
+      [
+        "normal_week",
+        "48.07"
+      ]
+    ]
+  },
+  {
+    "id": "Q067",
+    "tier": "L3_metric_pitfall",
+    "topic": "留存口径",
+    "question": "统计所有完整可观测队列的 D1、D7、D30 加权留存率（%）及可观测队列数。",
+    "gold_sql": "SELECT day_n, COUNT(*) AS cohorts, ROUND(100.0 * SUM(retained_users) / SUM(cohort_users), 2) AS weighted_ret_pct FROM retention WHERE observable = TRUE GROUP BY day_n ORDER BY day_n",
+    "expected_tables": [
+      "retention"
+    ],
+    "pitfall": "必须过滤 observable = TRUE 且加权求和",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "1",
+        "60",
+        "10.69"
+      ],
+      [
+        "7",
+        "54",
+        "5.44"
+      ],
+      [
+        "30",
+        "31",
+        "5.22"
+      ]
+    ]
+  },
+  {
+    "id": "Q068",
+    "tier": "L3_metric_pitfall",
+    "topic": "留存口径",
+    "question": "分别计算 10 月队列和 11 月队列的可观测次日留存率（D1 加权留存率）。",
+    "gold_sql": "SELECT DATE_TRUNC('month', cohort_date)::DATE AS cohort_month, ROUND(100.0 * SUM(retained_users) / SUM(cohort_users), 2) AS d1_weighted_pct FROM retention WHERE day_n = 1 AND observable = TRUE GROUP BY cohort_month ORDER BY cohort_month",
+    "expected_tables": [
+      "retention"
+    ],
+    "pitfall": "过滤 observable = TRUE 并按月加权",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "10.64"
+      ],
+      [
+        "2019-11-01",
+        "10.75"
+      ]
+    ]
+  },
+  {
+    "id": "Q069",
+    "tier": "L3_metric_pitfall",
+    "topic": "留存口径",
+    "question": "有多少个队列的 D30 留存率因右截断不可观测（observable = FALSE）？",
+    "gold_sql": "SELECT COUNT(*) AS unobservable_d30 FROM retention WHERE day_n = 30 AND observable = FALSE",
+    "expected_tables": [
+      "retention"
+    ],
+    "pitfall": "右截断不可观测队列口径",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "30"
+      ]
+    ]
+  },
+  {
+    "id": "Q070",
+    "tier": "L3_metric_pitfall",
+    "topic": "留存口径",
+    "question": "10 月队列中可观测 D7 留存率最高的是哪一天，留存率是多少（%）？",
+    "gold_sql": "SELECT cohort_date, ROUND(100.0 * retention_rate, 2) AS d7_pct FROM retention WHERE day_n = 7 AND observable = TRUE AND cohort_date < DATE '2019-11-01' ORDER BY retention_rate DESC LIMIT 1",
+    "expected_tables": [
+      "retention"
+    ],
+    "pitfall": "过滤 observable = TRUE",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "11.78"
+      ]
+    ]
+  },
+  {
+    "id": "Q071",
+    "tier": "L3_metric_pitfall",
+    "topic": "留存口径",
+    "question": "11 月队列中可观测 D7 加权留存率是多少（%）？",
+    "gold_sql": "SELECT ROUND(100.0 * SUM(retained_users) / SUM(cohort_users), 2) AS nov_d7_pct FROM retention WHERE day_n = 7 AND observable = TRUE AND cohort_date >= DATE '2019-11-01'",
+    "expected_tables": [
+      "retention"
+    ],
+    "pitfall": "过滤 observable = TRUE",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "4.41"
+      ]
+    ]
+  },
+  {
+    "id": "Q072",
+    "tier": "L3_metric_pitfall",
+    "topic": "零购买定义",
+    "question": "统计整个双月所有“有加购、零购买”小时的总数和累计加购事件数。",
+    "gold_sql": "SELECT COUNT(*) AS zero_buy_hours, SUM(cart_events) AS cart_events FROM hourly_events WHERE cart_events > 0 AND purchase_events = 0",
+    "expected_tables": [
+      "hourly_events"
+    ],
+    "pitfall": "必须同时满足 cart_events > 0 AND purchase_events = 0",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "48",
+        "770106"
+      ]
+    ]
+  },
+  {
+    "id": "Q073",
+    "tier": "L3_metric_pitfall",
+    "topic": "零购买定义",
+    "question": "按日期统计 11 月每天出现“有加购、零购买”的小时数。",
+    "gold_sql": "SELECT CAST(hour_utc AS DATE) AS day, COUNT(*) AS zero_hours, SUM(cart_events) AS affected_carts FROM hourly_events WHERE cart_events > 0 AND purchase_events = 0 GROUP BY day ORDER BY day",
+    "expected_tables": [
+      "hourly_events"
+    ],
+    "pitfall": "零购买口径",
+    "gold_row_count": 4,
+    "gold_preview": [
+      [
+        "2019-11-14",
+        "5",
+        "51245"
+      ],
+      [
+        "2019-11-15",
+        "24",
+        "483305"
+      ],
+      [
+        "2019-11-16",
+        "16",
+        "225711"
+      ]
+    ]
+  },
+  {
+    "id": "Q074",
+    "tier": "L3_metric_pitfall",
+    "topic": "零购买定义",
+    "question": "10 月是否存在任何“有加购、零购买”的异常小时？返回小时数。",
+    "gold_sql": "SELECT COUNT(*) AS oct_zero_hours FROM hourly_events WHERE hour_utc < TIMESTAMP '2019-11-01 00:00:00' AND cart_events > 0 AND purchase_events = 0",
+    "expected_tables": [
+      "hourly_events"
+    ],
+    "pitfall": "验证 10 月无零购买空窗",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "0"
+      ]
+    ]
+  },
+  {
+    "id": "Q075",
+    "tier": "L3_metric_pitfall",
+    "topic": "顺序替换法",
+    "question": "从 amount_bridge 查询 11 月金额增长的顺序替换法三因子贡献及残差。",
+    "gold_sql": "SELECT ROUND(traffic_effect, 2) AS traffic_effect, ROUND(conversion_effect, 2) AS conversion_effect, ROUND(spend_effect, 2) AS spend_effect, ROUND(residual, 6) AS residual FROM amount_bridge",
+    "expected_tables": [
+      "amount_bridge"
+    ],
+    "pitfall": "直接查 amount_bridge",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "51269591.56",
+        "11347683.01",
+        "-17379886.34",
+        "-0.0"
+      ]
+    ]
+  },
+  {
+    "id": "Q076",
+    "tier": "L3_metric_pitfall",
+    "topic": "月份过滤",
+    "question": "统计 11 月（不含 10 月）各价格带的记录购买金额，按金额降序排列。",
+    "gold_sql": "SELECT price_band, ROUND(SUM(recorded_amount), 2) AS amount FROM product_kpi WHERE month = DATE '2019-11-01' GROUP BY price_band ORDER BY amount DESC",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "必须过滤 11 月，避免双月混加",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "500+",
+        "150194538.75"
+      ],
+      [
+        "250-<500",
+        "57495573.94"
+      ],
+      [
+        "100-<250",
+        "54382234.32"
+      ]
+    ]
+  },
+  {
+    "id": "Q077",
+    "tier": "L3_metric_pitfall",
+    "topic": "大小写口径",
+    "question": "查询 11 月 Apple、Samsung、Huawei 三个品牌的购买次数和记录金额。",
+    "gold_sql": "SELECT brand, SUM(purchases) AS purchases, ROUND(SUM(recorded_amount), 2) AS amount FROM product_kpi WHERE month = DATE '2019-11-01' AND brand IN ('apple','samsung','huawei') GROUP BY brand ORDER BY amount DESC",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "品牌名在库中均为小写",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "apple",
+        "166064",
+        "127512524.88"
+      ],
+      [
+        "samsung",
+        "200027",
+        "54869880.87"
+      ],
+      [
+        "huawei",
+        "23703",
+        "4780682.35"
+      ]
+    ]
+  },
+  {
+    "id": "Q078",
+    "tier": "L3_metric_pitfall",
+    "topic": "未归类过滤",
+    "question": "11 月剔除 unknown 品牌后，记录购买金额排名前 5 的品牌是哪些？",
+    "gold_sql": "SELECT brand, ROUND(SUM(recorded_amount), 2) AS amount FROM product_kpi WHERE month = DATE '2019-11-01' AND brand <> 'unknown' GROUP BY brand ORDER BY amount DESC LIMIT 5",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "排除 unknown 品牌",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "apple",
+        "127512524.88"
+      ],
+      [
+        "samsung",
+        "54869880.87"
+      ],
+      [
+        "xiaomi",
+        "11259865.96"
+      ]
+    ]
+  },
+  {
+    "id": "Q079",
+    "tier": "L3_metric_pitfall",
+    "topic": "未归类占比",
+    "question": "11 月品类为 unknown 的记录购买金额占 11 月总金额的百分比是多少？",
+    "gold_sql": "SELECT ROUND(100.0 * SUM(CASE WHEN category='unknown' THEN recorded_amount ELSE 0 END) / SUM(recorded_amount), 2) AS unknown_cat_pct FROM product_kpi WHERE month = DATE '2019-11-01'",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "unknown 品类占比",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "10.86"
+      ]
+    ]
+  },
+  {
+    "id": "Q080",
+    "tier": "L3_metric_pitfall",
+    "topic": "分母一致性",
+    "question": "核对 daily_cart_funnel 按月加总后的 carted 和 purchased 是否与 monthly_funnel 完全相等。",
+    "gold_sql": "SELECT d.month, SUM(d.carted) - m.carted AS cart_diff, SUM(d.purchased) - m.purchased AS buy_diff FROM daily_cart_funnel d JOIN monthly_funnel m ON d.month = m.month GROUP BY d.month, m.carted, m.purchased ORDER BY d.month",
+    "expected_tables": [
+      "daily_cart_funnel",
+      "monthly_funnel"
+    ],
+    "pitfall": "日月口径对账",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "0",
+        "0"
+      ],
+      [
+        "2019-11-01",
+        "0",
+        "0"
+      ]
+    ]
+  },
+  {
+    "id": "Q081",
+    "tier": "L3_metric_pitfall",
+    "topic": "排除会话占比",
+    "question": "11/14 至 11/17 四天被剔除的有效加购会话占 11 月全月有效加购会话的百分比是多少？",
+    "gold_sql": "SELECT ROUND(100.0 * (MAX(CASE WHEN scope='nov_full' THEN carted END) - MAX(CASE WHEN scope='nov_exclude_14_17' THEN carted END)) / MAX(CASE WHEN scope='nov_full' THEN carted END), 2) AS excluded_cart_share_pct FROM sensitivity",
+    "expected_tables": [
+      "sensitivity"
+    ],
+    "pitfall": "剔除会话占比",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "46.05"
+      ]
+    ]
+  },
+  {
+    "id": "Q082",
+    "tier": "L3_metric_pitfall",
+    "topic": "测试集口径",
+    "question": "LightGBM 测试集前 10% 高分用户的购买率（%）相比测试集总体基线购买率（%）高出多少个百分点？",
+    "gold_sql": "SELECT ROUND(100.0 * top_10pct_buy_rate, 2) AS top10_pct, ROUND(100.0 * base_rate, 2) AS base_pct, ROUND(100.0 * (top_10pct_buy_rate - base_rate), 2) AS diff_pp FROM model_metrics WHERE model = 'lightgbm' AND split = 'test'",
+    "expected_tables": [
+      "model_metrics"
+    ],
+    "pitfall": "区分 test 与 validation，小数转百分数",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "11.09",
+        "2.54",
+        "8.56"
+      ]
+    ]
+  },
+  {
+    "id": "Q083",
+    "tier": "L3_metric_pitfall",
+    "topic": "客单价口径",
+    "question": "11 月单笔购买事件平均金额（amount_per_purchase_event）与每买家平均金额（amount_per_buyer）分别是多少？",
+    "gold_sql": "SELECT ROUND(amount_per_purchase_event, 2) AS per_order, ROUND(amount_per_buyer, 2) AS per_buyer FROM kpi_monthly WHERE month = DATE '2019-11-01'",
+    "expected_tables": [
+      "kpi_monthly"
+    ],
+    "pitfall": "区分单笔金额与单客累计金额",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "300.12",
+        "623.12"
+      ]
+    ]
+  },
+  {
+    "id": "Q084",
+    "tier": "L3_metric_pitfall",
+    "topic": "人均频次",
+    "question": "计算 10 月和 11 月平均每位买家的购买事件次数（purchase_events / buyers）。",
+    "gold_sql": "SELECT month, ROUND(1.0 * purchase_events / buyers, 3) AS orders_per_buyer FROM kpi_monthly ORDER BY month",
+    "expected_tables": [
+      "kpi_monthly"
+    ],
+    "pitfall": "人均购买频次",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "2.14"
+      ],
+      [
+        "2019-11-01",
+        "2.076"
+      ]
+    ]
+  },
+  {
+    "id": "Q085",
+    "tier": "L3_metric_pitfall",
+    "topic": "加权客单",
+    "question": "从 kpi_daily 计算 11 月剔除 11/14–17 后的加权每买家金额（SUM(recorded_amount)/SUM(buyers)）。",
+    "gold_sql": "SELECT ROUND(SUM(recorded_amount) / SUM(buyers), 2) AS clean_amt_per_buyer FROM kpi_daily WHERE day >= DATE '2019-11-01' AND day NOT BETWEEN DATE '2019-11-14' AND DATE '2019-11-17'",
+    "expected_tables": [
+      "kpi_daily"
+    ],
+    "pitfall": "加权客单非简单平均",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "404.04"
+      ]
+    ]
+  },
+  {
+    "id": "Q086",
+    "tier": "L3_metric_pitfall",
+    "topic": "高价值阈值",
+    "question": "查询近期高价值人群（recent_high_value）中人数最多的 K-means 簇及其画像指标。",
+    "gold_sql": "SELECT cluster, users, median_recency_days, median_purchase_days, median_amount FROM segments_summary WHERE segment = 'recent_high_value' ORDER BY users DESC LIMIT 1",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "按子簇精确查询",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "2",
+        "40290",
+        "6.0",
+        "4.0",
+        "2207.9700000000003"
+      ]
+    ]
+  },
+  {
+    "id": "Q087",
+    "tier": "L3_metric_pitfall",
+    "topic": "特征方向",
+    "question": "列出 lightgbm_shap 中均值 SHAP（mean_shap）为负向的所有特征。",
+    "gold_sql": "SELECT feature, ROUND(mean_abs_shap, 4) AS mean_abs_shap, ROUND(mean_shap, 4) AS mean_shap FROM lightgbm_shap WHERE mean_shap < 0 ORDER BY mean_abs_shap DESC",
+    "expected_tables": [
+      "lightgbm_shap"
+    ],
+    "pitfall": "区分 mean_abs_shap 与 mean_shap 方向",
+    "gold_row_count": 4,
+    "gold_preview": [
+      [
+        "views_14d",
+        "0.3032",
+        "-0.0011"
+      ],
+      [
+        "days_since_active",
+        "0.2423",
+        "-0.0384"
+      ],
+      [
+        "active_days_14d",
+        "0.177",
+        "-0.011"
+      ]
+    ]
+  },
+  {
+    "id": "Q088",
+    "tier": "L3_metric_pitfall",
+    "topic": "价格带转化",
+    "question": "11 月哪个价格带的浏览到购买转化率（SUM(purchases)/SUM(views)）最高？",
+    "gold_sql": "SELECT price_band, ROUND(100.0 * SUM(purchases) / NULLIF(SUM(views), 0), 2) AS v2b_pct FROM product_kpi WHERE month = DATE '2019-11-01' GROUP BY price_band ORDER BY v2b_pct DESC LIMIT 1",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "加权转化率",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "100-<250",
+        "1.72"
+      ]
+    ]
+  },
+  {
+    "id": "Q089",
+    "tier": "L3_metric_pitfall",
+    "topic": "去重影响",
+    "question": "10 月和 11 月重复购买审计中，去重后的总购买金额合计是多少？",
+    "gold_sql": "SELECT ROUND(SUM(amount_one_per_match), 2) AS total_dedup_amount FROM purchase_duplicate_audit",
+    "expected_tables": [
+      "purchase_duplicate_audit"
+    ],
+    "pitfall": "使用 amount_one_per_match",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "505126293.44"
+      ]
+    ]
+  },
+  {
+    "id": "Q090",
+    "tier": "L3_metric_pitfall",
+    "topic": "日级对比",
+    "question": "11 月 15 日当天的浏览事件、加购事件和购买事件分别是多少？",
+    "gold_sql": "SELECT event_day, view_events, cart_events, purchase_events FROM daily_anomaly WHERE event_day = DATE '2019-11-15'",
+    "expected_tables": [
+      "daily_anomaly"
+    ],
+    "pitfall": "定位 11/15 全天零购买",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "2019-11-15",
+        "5737111",
+        "483305",
+        "0"
+      ]
+    ]
+  },
+  {
+    "id": "Q091",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "连续窗口识别",
+    "question": "用 SQL 窗口函数识别所有连续零购买采集空窗的起止时间、持续小时数和受影响加购事件数。",
+    "gold_sql": "WITH z AS (SELECT hour_utc, cart_events, hour_utc - INTERVAL '1 hour' * ROW_NUMBER() OVER (ORDER BY hour_utc) AS grp FROM hourly_events WHERE cart_events > 0 AND purchase_events = 0) SELECT MIN(hour_utc) AS start_utc, MAX(hour_utc) + INTERVAL '1 hour' AS end_utc, COUNT(*) AS duration_hours, SUM(cart_events) AS cart_events FROM z GROUP BY grp ORDER BY duration_hours DESC",
+    "expected_tables": [
+      "hourly_events"
+    ],
+    "pitfall": "gaps-and-islands 连续窗口",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-11-14 19:00:00",
+        "2019-11-16 08:00:00",
+        "37",
+        "676971"
+      ],
+      [
+        "2019-11-16 16:00:00",
+        "2019-11-17 03:00:00",
+        "11",
+        "93135"
+      ]
+    ]
+  },
+  {
+    "id": "Q092",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "异动定位",
+    "question": "找出 11 月加购转化率最低的 5 天，并展示其较 10 月全月基期（50.67%）的百分点差值。",
+    "gold_sql": "SELECT d.cart_day, d.carted, d.purchased, d.cart_to_buy_pct, ROUND(d.cart_to_buy_pct - (SELECT cart_to_buy_pct FROM sensitivity WHERE scope='oct_full'), 2) AS diff_vs_oct FROM daily_cart_funnel d WHERE d.month = DATE '2019-11-01' ORDER BY d.cart_to_buy_pct ASC LIMIT 5",
+    "expected_tables": [
+      "daily_cart_funnel",
+      "sensitivity"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "2019-11-15",
+        "254710",
+        "1",
+        "0.0004",
+        "-50.67"
+      ],
+      [
+        "2019-11-14",
+        "89282",
+        "18437",
+        "20.6503",
+        "-30.02"
+      ],
+      [
+        "2019-11-16",
+        "224086",
+        "46954",
+        "20.9536",
+        "-29.72"
+      ]
+    ]
+  },
+  {
+    "id": "Q093",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "敏感性模拟",
+    "question": "如果只排除 2019-11-15 单日（而不是 11/14–17 四天），11 月加权加购到购买转化率会是多少？",
+    "gold_sql": "SELECT ROUND(100.0 * SUM(purchased) / SUM(carted), 2) AS excl_15_only_pct FROM daily_cart_funnel WHERE month = DATE '2019-11-01' AND cart_day <> DATE '2019-11-15'",
+    "expected_tables": [
+      "daily_cart_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "43.53"
+      ]
+    ]
+  },
+  {
+    "id": "Q094",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "敏感性模拟",
+    "question": "对比 11 月全月、仅剔除 11/15、以及剔除 11/14–17 三种口径下的加购转化率。",
+    "gold_sql": "SELECT 'nov_full' AS scope, ROUND(100.0 * SUM(purchased) / SUM(carted), 2) AS pct FROM daily_cart_funnel WHERE month = DATE '2019-11-01' UNION ALL SELECT 'excl_11_15', ROUND(100.0 * SUM(purchased) / SUM(carted), 2) FROM daily_cart_funnel WHERE month = DATE '2019-11-01' AND cart_day <> DATE '2019-11-15' UNION ALL SELECT 'excl_11_14_17', ROUND(100.0 * SUM(purchased) / SUM(carted), 2) FROM daily_cart_funnel WHERE month = DATE '2019-11-01' AND cart_day NOT BETWEEN DATE '2019-11-14' AND DATE '2019-11-17'",
+    "expected_tables": [
+      "daily_cart_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "nov_full",
+        "37.11"
+      ],
+      [
+        "excl_11_15",
+        "43.53"
+      ],
+      [
+        "excl_11_14_17",
+        "47.59"
+      ]
+    ]
+  },
+  {
+    "id": "Q095",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "故障影响",
+    "question": "在 11/14 至 11/17 四天中，每天的加购事件与购买事件之比（cart_events / NULLIF(purchase_events,0)）是多少？",
+    "gold_sql": "SELECT event_day, cart_events, purchase_events, ROUND(1.0 * cart_events / NULLIF(purchase_events, 0), 2) AS cart_to_buy_ratio FROM daily_anomaly ORDER BY event_day",
+    "expected_tables": [
+      "daily_anomaly"
+    ],
+    "pitfall": "",
+    "gold_row_count": 4,
+    "gold_preview": [
+      [
+        "2019-11-14",
+        "170472",
+        "22124",
+        "7.71"
+      ],
+      [
+        "2019-11-15",
+        "483305",
+        "0",
+        "None"
+      ],
+      [
+        "2019-11-16",
+        "406778",
+        "68247",
+        "5.96"
+      ]
+    ]
+  },
+  {
+    "id": "Q096",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "故障恢复",
+    "question": "查询 2019-11-16 当天购买记录恢复后的首个非零购买 UTC 小时及其购买事件数。",
+    "gold_sql": "SELECT hour_utc, cart_events, purchase_events FROM hourly_events WHERE CAST(hour_utc AS DATE) = DATE '2019-11-16' AND purchase_events > 0 ORDER BY hour_utc ASC LIMIT 1",
+    "expected_tables": [
+      "hourly_events"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "2019-11-16 08:00:00",
+        "25410",
+        "5259"
+      ]
+    ]
+  },
+  {
+    "id": "Q097",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "故障恢复",
+    "question": "查询 2019-11-17 第二段零购买窗口恢复后的首个非零购买 UTC 小时。",
+    "gold_sql": "SELECT hour_utc, cart_events, purchase_events FROM hourly_events WHERE CAST(hour_utc AS DATE) = DATE '2019-11-17' AND purchase_events > 0 ORDER BY hour_utc ASC LIMIT 1",
+    "expected_tables": [
+      "hourly_events"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "2019-11-17 03:00:00",
+        "13785",
+        "1872"
+      ]
+    ]
+  },
+  {
+    "id": "Q098",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "大促峰值",
+    "question": "找出 11 月 17 日大促当天购买事件数最高的前 3 个 UTC 小时。",
+    "gold_sql": "SELECT hour_utc, cart_events, purchase_events FROM hourly_events WHERE CAST(hour_utc AS DATE) = DATE '2019-11-17' ORDER BY purchase_events DESC LIMIT 3",
+    "expected_tables": [
+      "hourly_events"
+    ],
+    "pitfall": "",
+    "gold_row_count": 3,
+    "gold_preview": [
+      [
+        "2019-11-17 17:00:00",
+        "32981",
+        "15876"
+      ],
+      [
+        "2019-11-17 12:00:00",
+        "35348",
+        "14478"
+      ],
+      [
+        "2019-11-17 11:00:00",
+        "34698",
+        "14476"
+      ]
+    ]
+  },
+  {
+    "id": "Q099",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "留存波动",
+    "question": "找出 10 月所有队列中次日留存（D1）最高的 3 天和最低的 3 天。",
+    "gold_sql": "WITH top3 AS (SELECT 'top' AS grp, cohort_date, ROUND(100.0 * retention_rate, 2) AS d1_pct FROM retention WHERE day_n = 1 AND observable = TRUE AND cohort_date < DATE '2019-11-01' ORDER BY retention_rate DESC LIMIT 3), bot3 AS (SELECT 'bottom' AS grp, cohort_date, ROUND(100.0 * retention_rate, 2) AS d1_pct FROM retention WHERE day_n = 1 AND observable = TRUE AND cohort_date < DATE '2019-11-01' ORDER BY retention_rate ASC LIMIT 3) SELECT * FROM top3 UNION ALL SELECT * FROM bot3",
+    "expected_tables": [
+      "retention"
+    ],
+    "pitfall": "",
+    "gold_row_count": 6,
+    "gold_preview": [
+      [
+        "top",
+        "2019-10-01",
+        "17.28"
+      ],
+      [
+        "top",
+        "2019-10-03",
+        "14.72"
+      ],
+      [
+        "top",
+        "2019-10-02",
+        "13.59"
+      ]
+    ]
+  },
+  {
+    "id": "Q100",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "留存衰减",
+    "question": "计算双月可观测队列从 D1 到 D7 以及从 D7 到 D30 的加权留存衰减百分点。",
+    "gold_sql": "WITH w AS (SELECT day_n, 100.0 * SUM(retained_users) / SUM(cohort_users) AS ret FROM retention WHERE observable = TRUE GROUP BY day_n) SELECT ROUND(MAX(CASE WHEN day_n=7 THEN ret END) - MAX(CASE WHEN day_n=1 THEN ret END), 2) AS d1_to_d7_pp, ROUND(MAX(CASE WHEN day_n=30 THEN ret END) - MAX(CASE WHEN day_n=7 THEN ret END), 2) AS d7_to_d30_pp FROM w",
+    "expected_tables": [
+      "retention"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "-5.25",
+        "-0.22"
+      ]
+    ]
+  },
+  {
+    "id": "Q101",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "人群策略",
+    "question": "找出中位累计金额超过 1000 美元的所有 RFM×K-means 子群及其合计覆盖人数。",
+    "gold_sql": "SELECT segment, cluster, users, median_recency_days, median_amount FROM segments_summary WHERE median_amount > 1000 ORDER BY median_amount DESC",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 4,
+    "gold_preview": [
+      [
+        "dormant_30d",
+        "2",
+        "8695",
+        "38.0",
+        "2309.81"
+      ],
+      [
+        "recent_high_value",
+        "2",
+        "40290",
+        "6.0",
+        "2207.9700000000003"
+      ],
+      [
+        "recent_high_value",
+        "0",
+        "37158",
+        "13.0",
+        "1081.01"
+      ]
+    ]
+  },
+  {
+    "id": "Q102",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "人群策略",
+    "question": "在 30 日沉睡人群（dormant_30d）中，定位高价值唤醒优先簇（median_amount 最高），列出其人数和占沉睡总人数的比例。",
+    "gold_sql": "WITH d AS (SELECT cluster, users, median_amount, SUM(users) OVER () AS tot FROM segments_summary WHERE segment = 'dormant_30d') SELECT cluster, users, ROUND(100.0 * users / tot, 2) AS share_of_dormant_pct, median_amount FROM d ORDER BY median_amount DESC LIMIT 1",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "2",
+        "8695",
+        "3.4",
+        "2309.81"
+      ]
+    ]
+  },
+  {
+    "id": "Q103",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "人群策略",
+    "question": "在潜力人群（potential）中，找出最近活跃（median_recency_days <= 7）的子簇人数及占比。",
+    "gold_sql": "WITH p AS (SELECT cluster, users, median_recency_days, median_amount, SUM(users) OVER () AS tot FROM segments_summary WHERE segment = 'potential') SELECT cluster, users, ROUND(100.0 * users / tot, 2) AS share_pct, median_recency_days, median_amount FROM p WHERE median_recency_days <= 7",
+    "expected_tables": [
+      "segments_summary"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "3",
+        "74378",
+        "21.23",
+        "3.0",
+        "177.61"
+      ]
+    ]
+  },
+  {
+    "id": "Q104",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "品类增长归因",
+    "question": "11月全平台记录购买金额净增长中，各个品类的净增量排名第 1 到第 5 分别是谁，各占总增量的百分比是多少？",
+    "gold_sql": "WITH d AS (SELECT category, SUM(CASE WHEN month=DATE '2019-11-01' THEN recorded_amount ELSE 0 END) - SUM(CASE WHEN month=DATE '2019-10-01' THEN recorded_amount ELSE 0 END) AS delta FROM product_kpi GROUP BY category) SELECT category, ROUND(delta, 2) AS delta_amt, ROUND(100.0 * delta / SUM(delta) OVER (), 2) AS share_of_growth_pct FROM d ORDER BY delta DESC LIMIT 5",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "electronics",
+        "28785949.85",
+        "63.63"
+      ],
+      [
+        "unknown",
+        "6955569.55",
+        "15.38"
+      ],
+      [
+        "appliances",
+        "5057379.75",
+        "11.18"
+      ]
+    ]
+  },
+  {
+    "id": "Q105",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "品牌增长归因",
+    "question": "11月消费电子（electronics）金额净增量最大的前 5 个品牌是谁？",
+    "gold_sql": "SELECT brand, ROUND(SUM(CASE WHEN month=DATE '2019-11-01' THEN recorded_amount ELSE 0 END) - SUM(CASE WHEN month=DATE '2019-10-01' THEN recorded_amount ELSE 0 END), 2) AS delta_amt FROM product_kpi WHERE category = 'electronics' AND brand <> 'unknown' GROUP BY brand ORDER BY delta_amt DESC LIMIT 5",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "apple",
+        "15731708.38"
+      ],
+      [
+        "samsung",
+        "7483096.23"
+      ],
+      [
+        "xiaomi",
+        "1892721.63"
+      ]
+    ]
+  },
+  {
+    "id": "Q106",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "价格带变化",
+    "question": "对比 10 月和 11 月 500+ 高客单价格带占大盘总金额的占比变化（百分点）。",
+    "gold_sql": "WITH s AS (SELECT month, 100.0 * SUM(CASE WHEN price_band='500+' THEN recorded_amount ELSE 0 END) / SUM(recorded_amount) AS share FROM product_kpi GROUP BY month) SELECT ROUND(MAX(CASE WHEN month=DATE '2019-10-01' THEN share END), 2) AS oct_share_pct, ROUND(MAX(CASE WHEN month=DATE '2019-11-01' THEN share END), 2) AS nov_share_pct, ROUND(MAX(CASE WHEN month=DATE '2019-11-01' THEN share END) - MAX(CASE WHEN month=DATE '2019-10-01' THEN share END), 2) AS diff_pp FROM s",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "55.32",
+        "54.58",
+        "-0.74"
+      ]
+    ]
+  },
+  {
+    "id": "Q107",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "大盘波动",
+    "question": "计算 11 月 17 日大促当天的记录购买金额是 11 月其余 29 天日均金额的多少倍？",
+    "gold_sql": "SELECT ROUND(MAX(CASE WHEN day=DATE '2019-11-17' THEN recorded_amount END) / AVG(CASE WHEN day<>DATE '2019-11-17' THEN recorded_amount END), 2) AS peak_multiple FROM kpi_daily WHERE day >= DATE '2019-11-01'",
+    "expected_tables": [
+      "kpi_daily"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "7.71"
+      ]
+    ]
+  },
+  {
+    "id": "Q108",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "大盘波动",
+    "question": "统计 11 月 15 日到 11 月 17 日这三天合计贡献了 11 月全月记录购买金额的多少百分比？",
+    "gold_sql": "SELECT ROUND(100.0 * SUM(CASE WHEN day BETWEEN DATE '2019-11-15' AND DATE '2019-11-17' THEN recorded_amount ELSE 0 END) / SUM(recorded_amount), 2) AS promo_3d_share_pct FROM kpi_daily WHERE day >= DATE '2019-11-01'",
+    "expected_tables": [
+      "kpi_daily"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "29.51"
+      ]
+    ]
+  },
+  {
+    "id": "Q109",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "高意愿测算",
+    "question": "根据 LightGBM 测试集指标，估算前 10% 高意愿人群（users*0.1）中预计 7 日内会发生购买的用户数。",
+    "gold_sql": "SELECT ROUND(users * 0.10, 0) AS top10_users, ROUND(users * 0.10 * top_10pct_buy_rate, 0) AS expected_buyers FROM model_metrics WHERE model = 'lightgbm' AND split = 'test'",
+    "expected_tables": [
+      "model_metrics"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "24032",
+        "2666.0"
+      ]
+    ]
+  },
+  {
+    "id": "Q110",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "SHAP归因",
+    "question": "近 14 日浏览（views_14d）和距上次活跃天数（days_since_active）两个特征合计占全部 5 个特征 SHAP 总重要性的百分比是多少？",
+    "gold_sql": "SELECT ROUND(100.0 * SUM(CASE WHEN feature IN ('views_14d','days_since_active') THEN mean_abs_shap ELSE 0 END) / SUM(mean_abs_shap), 2) AS top2_shap_pct FROM lightgbm_shap",
+    "expected_tables": [
+      "lightgbm_shap"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "56.09"
+      ]
+    ]
+  },
+  {
+    "id": "Q111",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "加购暴增诊断",
+    "question": "对比 10 月和 11 月浏览到加购转化率的变化，以及 11 月日均加购会话数较 10 月增长了多少倍？",
+    "gold_sql": "SELECT ROUND(MAX(CASE WHEN month=DATE '2019-11-01' THEN view_to_cart_pct END) - MAX(CASE WHEN month=DATE '2019-10-01' THEN view_to_cart_pct END), 2) AS v2c_diff_pp, ROUND((MAX(CASE WHEN month=DATE '2019-11-01' THEN carted END) / 30.0) / (MAX(CASE WHEN month=DATE '2019-10-01' THEN carted END) / 31.0), 2) AS daily_cart_multiple FROM monthly_funnel",
+    "expected_tables": [
+      "monthly_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "6.37",
+        "3.13"
+      ]
+    ]
+  },
+  {
+    "id": "Q112",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "客单拆解",
+    "question": "对比 11 月 17 日大促高峰与 11 月平稳期（11/04–11/10）的平均单笔购买金额（amount_per_purchase_event）。",
+    "gold_sql": "SELECT CASE WHEN day = DATE '2019-11-17' THEN 'promo_peak' ELSE 'normal_week' END AS period, ROUND(SUM(recorded_amount) / SUM(purchase_events), 2) AS avg_order_val FROM kpi_daily WHERE day = DATE '2019-11-17' OR day BETWEEN DATE '2019-11-04' AND DATE '2019-11-10' GROUP BY period ORDER BY period",
+    "expected_tables": [
+      "kpi_daily"
+    ],
+    "pitfall": "",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "normal_week",
+        "292.93"
+      ],
+      [
+        "promo_peak",
+        "311.97"
+      ]
+    ]
+  },
+  {
+    "id": "Q113",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "零购买占比",
+    "question": "11 月两段零购买异常窗口内累计产生的加购事件占 11 月全月总加购事件（qa_month）的百分比是多少？",
+    "gold_sql": "SELECT ROUND(100.0 * (SELECT SUM(cart_events) FROM hourly_events WHERE hour_utc >= TIMESTAMP '2019-11-01 00:00:00' AND cart_events > 0 AND purchase_events = 0) / (SELECT cart_events FROM qa_month WHERE month = DATE '2019-11-01'), 2) AS anomaly_cart_pct",
+    "expected_tables": [
+      "hourly_events",
+      "qa_month"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "25.43"
+      ]
+    ]
+  },
+  {
+    "id": "Q114",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "转化稳定性",
+    "question": "计算 10 月日加购到购买转化率的均值、标准差、最小值和最大值。",
+    "gold_sql": "SELECT ROUND(AVG(cart_to_buy_pct), 2) AS avg_pct, ROUND(STDDEV_SAMP(cart_to_buy_pct), 2) AS sd_pct, MIN(cart_to_buy_pct) AS min_pct, MAX(cart_to_buy_pct) AS max_pct FROM daily_cart_funnel WHERE month = DATE '2019-10-01'",
+    "expected_tables": [
+      "daily_cart_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "51.95",
+        "3.91",
+        "41.9308",
+        "57.5215"
+      ]
+    ]
+  },
+  {
+    "id": "Q115",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "转化稳定性",
+    "question": "计算 11 月剔除 11/14–17 后剩余 26 天的日加购转化率均值和标准差。",
+    "gold_sql": "SELECT ROUND(AVG(cart_to_buy_pct), 2) AS avg_pct, ROUND(STDDEV_SAMP(cart_to_buy_pct), 2) AS sd_pct FROM daily_cart_funnel WHERE month = DATE '2019-11-01' AND cart_day NOT BETWEEN DATE '2019-11-14' AND DATE '2019-11-17'",
+    "expected_tables": [
+      "daily_cart_funnel"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "48.88",
+        "3.65"
+      ]
+    ]
+  },
+  {
+    "id": "Q116",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "高潜品牌筛选",
+    "question": "在 11 月浏览量超过 100 万的品牌中，找出加购到购买比率（SUM(purchases)/NULLIF(SUM(carts),0)）最低的前 5 个品牌（潜在流失重点）。",
+    "gold_sql": "SELECT brand, SUM(views) AS views, SUM(carts) AS carts, SUM(purchases) AS purchases, ROUND(100.0 * SUM(purchases) / NULLIF(SUM(carts), 0), 2) AS buy_per_cart_pct FROM product_kpi WHERE month = DATE '2019-11-01' AND brand <> 'unknown' GROUP BY brand HAVING SUM(views) > 1000000 AND SUM(carts) > 0 ORDER BY buy_per_cart_pct ASC LIMIT 5",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 5,
+    "gold_preview": [
+      [
+        "lg",
+        "1034717",
+        "49394",
+        "12879",
+        "26.07"
+      ],
+      [
+        "xiaomi",
+        "4309751",
+        "260019",
+        "68292",
+        "26.26"
+      ],
+      [
+        "huawei",
+        "1312663",
+        "73760",
+        "23703",
+        "32.14"
+      ]
+    ]
+  },
+  {
+    "id": "Q117",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "双月留存对比",
+    "question": "对比 10 月和 11 月可观测队列的 D1 加权留存率差异（百分点）。",
+    "gold_sql": "WITH m AS (SELECT DATE_TRUNC('month', cohort_date)::DATE AS mon, 100.0 * SUM(retained_users) / SUM(cohort_users) AS ret FROM retention WHERE day_n = 1 AND observable = TRUE GROUP BY mon) SELECT ROUND(MAX(CASE WHEN mon=DATE '2019-10-01' THEN ret END), 2) AS oct_d1_pct, ROUND(MAX(CASE WHEN mon=DATE '2019-11-01' THEN ret END), 2) AS nov_d1_pct, ROUND(MAX(CASE WHEN mon=DATE '2019-11-01' THEN ret END) - MAX(CASE WHEN mon=DATE '2019-10-01' THEN ret END), 2) AS diff_pp FROM m",
+    "expected_tables": [
+      "retention"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "10.64",
+        "10.75",
+        "0.11"
+      ]
+    ]
+  },
+  {
+    "id": "Q118",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "价格带低客单",
+    "question": "对比 10 月与 11 月 100 美元以下（0-<50 和 50-<100 合计）的购买笔数占当月总笔数的比例变化。",
+    "gold_sql": "WITH m AS (SELECT month, 100.0 * SUM(CASE WHEN price_band IN ('0-<50','50-<100') THEN purchases ELSE 0 END) / SUM(purchases) AS low_share FROM product_kpi GROUP BY month) SELECT ROUND(MAX(CASE WHEN month=DATE '2019-10-01' THEN low_share END), 2) AS oct_pct, ROUND(MAX(CASE WHEN month=DATE '2019-11-01' THEN low_share END), 2) AS nov_pct, ROUND(MAX(CASE WHEN month=DATE '2019-11-01' THEN low_share END) - MAX(CASE WHEN month=DATE '2019-10-01' THEN low_share END), 2) AS diff_pp FROM m",
+    "expected_tables": [
+      "product_kpi"
+    ],
+    "pitfall": "",
+    "gold_row_count": 1,
+    "gold_preview": [
+      [
+        "28.19",
+        "29.1",
+        "0.92"
+      ]
+    ]
+  },
+  {
+    "id": "Q119",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "单客金额下跌归因",
+    "question": "结合 kpi_monthly，计算 11 月每买家金额下降中，单笔金额（amount_per_purchase_event）变化与人均频次变化的方向。",
+    "gold_sql": "SELECT month, ROUND(amount_per_buyer, 2) AS amt_per_buyer, ROUND(amount_per_purchase_event, 2) AS amt_per_order, ROUND(1.0 * purchase_events / buyers, 3) AS orders_per_buyer FROM kpi_monthly ORDER BY month",
+    "expected_tables": [
+      "kpi_monthly"
+    ],
+    "pitfall": "",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "662.48",
+        "309.56",
+        "2.14"
+      ],
+      [
+        "2019-11-01",
+        "623.12",
+        "300.12",
+        "2.076"
+      ]
+    ]
+  },
+  {
+    "id": "Q120",
+    "tier": "L4_diagnosis_attribution",
+    "topic": "全链路汇总",
+    "question": "生成双月核心经营与漏斗对账摘要：月份、月活、记录金额、浏览到加购率、加购到购买率、总事件行数。",
+    "gold_sql": "SELECT k.month, k.active_users, ROUND(k.recorded_amount, 2) AS recorded_amount, f.view_to_cart_pct, f.cart_to_buy_pct, q.event_rows FROM kpi_monthly k JOIN monthly_funnel f ON k.month = f.month JOIN qa_month q ON k.month = q.month ORDER BY k.month",
+    "expected_tables": [
+      "kpi_monthly",
+      "monthly_funnel",
+      "qa_month"
+    ],
+    "pitfall": "",
+    "gold_row_count": 2,
+    "gold_preview": [
+      [
+        "2019-10-01",
+        "3022290",
+        "229957502.27",
+        "6.17",
+        "50.67",
+        "42448764"
+      ],
+      [
+        "2019-11-01",
+        "3696117",
+        "275194890.5",
+        "12.54",
+        "37.11",
+        "67501979"
+      ]
+    ]
+  }
+]
