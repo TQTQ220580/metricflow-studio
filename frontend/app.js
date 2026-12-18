@@ -846,7 +846,12 @@ async function submitChatBI(question) {
       }),
     });
 
-    const modeTag = res.mode === "llm_live" ? "DeepSeek Live" : res.mode === "direct_sql" ? "直接 SQL 沙箱" : "离线语义 · 真实 DuckDB";
+    const modeTags = {
+      llm_live: "DeepSeek Live",
+      direct_sql: "直接 SQL 沙箱",
+      jdsearch_case: "京东 JDsearch · 真实 DuckDB",
+    };
+    const modeTag = modeTags[res.mode] || "离线语义 · 真实 DuckDB";
     const tblHtml =
       res.ok && res.columns.length
         ? `<div class="table-wrap" style="margin-top:8px;"><table><thead><tr>${res.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${res.rows

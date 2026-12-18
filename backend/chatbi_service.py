@@ -13,6 +13,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from agent.pipeline import EcommerceDataAgent
 from agent.sql_sandbox import execute_sql
+from backend.jdsearch_case import JDSEARCH_PRESETS, run_jdsearch_query
 from semantic.retriever import SemanticRetriever
 
 DUCKDB_PATH = ROOT_DIR / "data" / "warehouse.duckdb"
@@ -100,6 +101,14 @@ def run_chatbi_query(
             "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
             "cost_cny": 0.0,
         }
+
+    if "京东" in q_strip or "jdsearch" in q_strip.lower():
+        normalized = q_strip.rstrip("？?")
+        jdsearch_preset = next(
+            (preset for preset in JDSEARCH_PRESETS if normalized == preset["question"].rstrip("？?")),
+            None,
+        )
+        return run_jdsearch_query(question, jdsearch_preset)
 
     # 2. If LLM API key is available, run the real EcommerceDataAgent (V0/V1/V2)
     if effective_key:

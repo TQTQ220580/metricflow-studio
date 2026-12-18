@@ -4,6 +4,10 @@
 
 - **[Dify 多分支策略诊断 Copilot（在线体验）](https://udify.app/chat/t3xURzf2ZTXUbmEL)** · [Dify 13 节点 Chatflow DSL](dify/metricflow_chatflow.yml) · [120 题评测报告](data/eval/summary_report.md)
 
+## 京东搜索诊断案例
+
+基于从京东实际业务采集并公开发布的 JDsearch 研究样本，实测 **173,831 条查询样本、15,510,012 个候选商品槽位**。按匿名词元数观察购买标记查询占比，1 个词元组为 16.11%，5 个及以上组为 9.26%。工作台「AI 问数助手」可直接执行样本对账、词元分组和一级类目三个预置查询。 [数据来源、复现与实测](cases/jdsearch/) · [聚合结果](data/jdsearch/)
+
 ## 核心架构
 
 1. **全栈数据策略工作台（`backend/` + `frontend/`）**：

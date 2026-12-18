@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.chatbi_service import PRESET_QUERIES, has_env_api_key, run_chatbi_query
+from backend.jdsearch_case import JDSEARCH_PRESETS
 from backend.db import ROOT_DIR, get_sqlite, init_sqlite, query_duckdb
 from backend.stats_engine import calc_ab_sample_size, calc_ab_significance
 
@@ -645,7 +646,7 @@ def get_knowledge() -> dict[str, Any]:
 def chatbi_status() -> dict[str, Any]:
     return {
         "env_key_configured": has_env_api_key(),
-        "presets": [{"question": p["question"], "tag": p["tag"]} for p in PRESET_QUERIES],
+        "presets": [{"question": p["question"], "tag": p["tag"]} for p in PRESET_QUERIES + JDSEARCH_PRESETS],
     }
 
 

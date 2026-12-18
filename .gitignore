@@ -4,3 +4,5 @@ __pycache__/
 data/studio.db
 .DS_Store
 *.log
+user_behavior_data.txt
+product_meta_data.txt

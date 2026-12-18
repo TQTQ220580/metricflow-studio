@@ -1,0 +1,2 @@
+query_rows,queries_without_candidates,queries_without_signal,queries_with_deep_signal,queries_with_purchase,queries_over_200_candidates,duplicate_candidate_slots,candidate_slots,click_labels,cart_labels,purchase_labels,metadata_rows,metadata_items,conflicting_category_items,unknown_category_slots
+173831,0,2103,73438,20306,0,0,15510012,224487,75573,20836,12141247,12141247,0,70338
