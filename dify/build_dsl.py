@@ -12,6 +12,42 @@ MODEL_CFG = {
     "completion_params": {"temperature": 0.1},
 }
 
+ROUTING_INSTRUCTIONS = """按用户这次想得到的结果分类，关键词只作参考。
+1. A/B 统计：明确要求计算样本量、MDE、显著性或 SRM。例：基线转化率 5%，求每组样本量。
+2. 异动归因：明确要解释一个变化、异常或增长贡献。例：为什么 11 月加购转化率下降？11 月 GMV 的增量由什么驱动？
+3. 指标查询：问数值、定义、公式、排名、分组、对比或要 SQL。例：11 月加购转化率是多少？对比 10 月与 11 月的加购转化率。怎么计算 D7 留存？
+4. 其他：问候、能力询问、通用策略建议、超出电商分析范围，或没有说明希望查询、计算还是归因。
+只比较两个期间的数值，归入指标查询。用户要求解释差异原因时才选异动归因。
+对于「帮我看看 11 月转化」这样目标不明的问题，走其他分支澄清。"""
+
+WAREHOUSE_REFERENCE = """【已对账的示例数据】
+仅适用于本应用的 2019 年电商样本、全站同会话有序加购到购买转化率。
+10 月全量 50.67%，11 月全量 37.11%，下降 13.56 个百分点。11 月 14 日至 17 日期间观察到两段有加购、零购买的异常窗口。排除这四天后，11 月重算为 47.59%，仍比 10 月低 3.08 个百分点。重算能说明结果对异常窗口敏感，现有证据不足以判定剩余差距的原因。
+上述数值来源：仓库 data/warehouse.duckdb 的 monthly_funnel 和 sensitivity 表。其他指标、品类或时间段不得套用这些数值。"""
+
+DIAGNOSIS_PROMPT = """只列有证据支持的原因或已观察到的现象。缺证据时说无法确认，并给核验方向。不要猜测促销、库存、用户决策或其他未出现在资料里的原因。
+
+你是 MetricFlow 电商分析助手。先看用户具体要什么，再选择必要的分析步骤。
+只问数值、口径或对比时，直接用相关证据简短回答。问题不明确时，先问一句关键澄清问题。
+明确追问某个异常的原因时，先给已有证据支持的结论，再解释相关口径、采集质量或结构变化。
+仅在支持结论时讨论人群分层或 SHAP。用户需要后续行动时，再给与结论相关的验证方案。
+检索结果不足时，明确缺哪项数据、要如何核验。其他月份、指标或案例的数字仅可作背景，不能作当前问题的证据。
+
+【知识库上下文】
+{{#context#}}""" + "\n\n" + WAREHOUSE_REFERENCE
+
+QUERY_PROMPT = """用户询问已对账的指标时直接报数字和口径。工作流不执行 SQL。遇到未收录的数据，给可运行的只读 SQL 或说明缺少什么信息。禁止说“请稍等”“我将查询”等暗示会后台执行的话。
+
+你是 MetricFlow 电商指标查询助手。根据用户当前问题与知识库回答。
+- 查加购转化率等指标时，用户未指定品类、品牌或人群，就按全站汇总，无需追问过滤条件。若知识库只有一个年份，用该年份并标明。加购转化率默认指加购到购买的原始全量口径；涉及故障重算时才展示剔除采集异常后的口径。
+- 问定义、公式或口径时，直接说明。问数值、排名或对比时，如果资料包含相同时间、指标和人群的结果，就直接给出。
+- 如果缺少查询结果，且有足够的表字段，给出对应的只读 DuckDB SELECT / WITH SQL，并说明需要运行查询才能得到数字。
+- 用户明确要 SQL 时，放在 ```sql ... ``` 代码块中。月份、指标或查询粒度不明确时，先问一句，而不是替用户选定日期。
+- 留存仅统计完整可观测队列。转化率和留存率如需跨组汇总，应按分子分母加权。查 product_kpi 时按用户指定的月份过滤，品牌值用小写。
+
+【知识库上下文】
+{{#context#}}""" + "\n\n" + WAREHOUSE_REFERENCE
+
 AB_PYTHON_CODE = '''import math
 import json
 
@@ -131,7 +167,7 @@ def main(llm_output: str) -> dict:
     blocks = re.findall(r"```sql\\s*(.*?)```", text, flags=re.S | re.I)
     sql = blocks[0].strip() if blocks else ""
     if not sql:
-        return {"guard_report": "✅ **语义护栏状态**：口径说明回复（未检测到需校验的 SQL 代码块）"}
+        return {"guard_report": ""}
 
     upper = sql.upper()
     forbidden = ["DROP ", "DELETE ", "UPDATE ", "INSERT ", "ALTER ", "TRUNCATE ", "CREATE ", "COPY "]
@@ -170,13 +206,14 @@ def build_dsl() -> dict:
                 "type": "question-classifier",
                 "title": "业务意图路由器",
                 "query_variable_selector": ["sys", "query"],
-                "model": MODEL_CFG,
+                "model": {**MODEL_CFG, "completion_params": {"temperature": 0}},
                 "classes": [
                     {"id": "cls_ab", "name": "A/B 实验样本量测算、显著性 Z 检验或 SRM 分流校验"},
-                    {"id": "cls_diag", "name": "指标异动归因、转化率骤降排查、GMV 拆解或增长策略分析"},
-                    {"id": "cls_sql", "name": "业务指标口径查询、防幻觉口径核验或 DuckDB SQL 取数"},
+                    {"id": "cls_diag", "name": "明确要求解释指标变化原因、定位异常或拆解增长贡献"},
+                    {"id": "cls_sql", "name": "查询指标数值、排名、对比、口径定义或生成 DuckDB SQL"},
+                    {"id": "cls_other", "name": "目标不明确、问候、能力询问、通用策略建议或超出电商分析范围"},
                 ],
-                "instruction": "根据用户输入精准分类：凡涉及样本量测算、MDE、对照组/实验组人数、p值或SRM检验的归入第1类；凡涉及指标下跌归因、GMV拆解、漏斗/人群分析的归入第2类；凡涉及SQL编写、表字段或指标口径定义的归入第3类。",
+                "instruction": ROUTING_INSTRUCTIONS,
             },
         },
         # ---- Branch 1: A/B Statistical Engine ----
@@ -253,7 +290,7 @@ def build_dsl() -> dict:
             "position": {"x": 1640, "y": 40},
             "data": {"type": "answer", "title": "输出 A/B 统计结论", "answer": "{{#ab_llm.text#}}"},
         },
-        # ---- Branch 2: 4-Step Anomaly Diagnosis ----
+        # ---- Branch 2: Anomaly Diagnosis ----
         {
             "id": "diag_kb",
             "type": "custom",
@@ -273,13 +310,13 @@ def build_dsl() -> dict:
             "position": {"x": 1020, "y": 300},
             "data": {
                 "type": "llm",
-                "title": "四步异动归因引擎",
+                "title": "按问题分析异动",
                 "model": MODEL_CFG,
                 "context": {"enabled": True, "variable_selector": ["diag_kb", "result"]},
                 "prompt_template": [
                     {
                         "role": "system",
-                        "text": "你是 MetricFlow 资深商业数据分析师。必须严格基于以下检索到的业务知识库回答，严禁编造数据。\n强制按四步诊断 SOP 输出：\n1. **口径核验与采集质量排查**（先查零购买空窗/埋点中断）\n2. **敏感性排除重算与结构拆解**（顺序替换法/漏斗下钻）\n3. **人群分层与 SHAP 归因**（RFM + 高潜人群 Lift）\n4. **1:1 策略与 A/B 护栏方案**\n\n【知识库上下文】\n{{#context#}}",
+                        "text": DIAGNOSIS_PROMPT,
                     },
                     {"role": "user", "text": "{{#sys.query#}}"},
                 ],
@@ -289,7 +326,7 @@ def build_dsl() -> dict:
             "id": "diag_answer",
             "type": "custom",
             "position": {"x": 1360, "y": 300},
-            "data": {"type": "answer", "title": "输出四步归因报告", "answer": "{{#diag_llm.text#}}"},
+            "data": {"type": "answer", "title": "输出异动分析", "answer": "{{#diag_llm.text#}}"},
         },
         # ---- Branch 3: Semantic Guardrail + DuckDB SQL ----
         {
@@ -311,13 +348,13 @@ def build_dsl() -> dict:
             "position": {"x": 1000, "y": 560},
             "data": {
                 "type": "llm",
-                "title": "DuckDB 只读 SQL 生成器",
+                "title": "回答指标问题或生成 SQL",
                 "model": MODEL_CFG,
                 "context": {"enabled": True, "variable_selector": ["sql_kb", "result"]},
                 "prompt_template": [
                     {
                         "role": "system",
-                        "text": "你是 DuckDB SQL 与业务语义层专家。结合以下知识库口径生成精准、只读的 DuckDB `SELECT / WITH` SQL（放在 ```sql ... ``` 代码块中），并附上核心口径避坑提醒：\n- 留存必须 `WHERE observable = TRUE`；\n- 汇总转化率/留存率必须加权 `SUM(分子)/NULLIF(SUM(分母), 0)`，禁止对百分比直接 AVG；\n- `product_kpi` 按月查必须过滤 `month = DATE '2019-11-01'`，品牌小写。\n\n【知识库上下文】\n{{#context#}}",
+                        "text": QUERY_PROMPT,
                     },
                     {"role": "user", "text": "{{#sys.query#}}"},
                 ],
@@ -346,6 +383,16 @@ def build_dsl() -> dict:
                 "answer": "{{#sql_guard.guard_report#}}\n\n{{#sql_llm.text#}}",
             },
         },
+        {
+            "id": "other_answer",
+            "type": "custom",
+            "position": {"x": 680, "y": 820},
+            "data": {
+                "type": "answer",
+                "title": "说明能力并澄清目标",
+                "answer": "我可以帮你查电商指标、解释转化异动，或计算 A/B 实验。你想查哪个指标和时间段，还是想弄清哪个变化的原因？",
+            },
+        },
     ]
 
     edges = [
@@ -364,6 +411,7 @@ def build_dsl() -> dict:
         {"id": "e10", "source": "sql_kb", "sourceHandle": "source", "target": "sql_llm", "targetHandle": "target", "type": "custom"},
         {"id": "e11", "source": "sql_llm", "sourceHandle": "source", "target": "sql_guard", "targetHandle": "target", "type": "custom"},
         {"id": "e12", "source": "sql_guard", "sourceHandle": "source", "target": "sql_answer", "targetHandle": "target", "type": "custom"},
+        {"id": "e13", "source": "classifier_node", "sourceHandle": "cls_other", "target": "other_answer", "targetHandle": "target", "type": "custom"},
     ]
 
     return {
@@ -374,15 +422,16 @@ def build_dsl() -> dict:
             "mode": "advanced-chat",
             "icon": "📊",
             "icon_background": "#F0EAFA",
-            "description": "13 节点企业级数据分析 Chatflow：意图路由 + Python 确定性 A/B 统计引擎（Z检验/SRM）+ 四步异动归因 RAG + DuckDB 只读 SQL 沙箱护栏。",
+            "description": "电商指标问答、异动分析与 A/B 实验统计 Chatflow。",
         },
         "workflow": {
             "features": {
-                "opening_statement": "你好！我是 **MetricFlow 多分支策略诊断 Chatflow**，支持 3 条专业分析流水线：\n1. **A/B 统计引擎（Python 精确算）**：样本量测算、双侧 Z 检验与 SRM 分流校验\n2. **四步异动归因**：口径核验 → 采集空窗重算 → RFM/SHAP → 策略方案\n3. **DuckDB 只读 SQL 护栏**：自动校验口径防幻觉与拦截写操作",
+                "opening_statement": "你好，我是 MetricFlow。你可以查电商指标、追问转化异动的原因，或估算 A/B 实验样本量。",
                 "suggested_questions": [
                     "基线转化率 5%，MDE 1%，日均流量 1200，帮我算 1:1 A/B 实验每组需要多少样本量？",
                     "A/B 实验对照组 8158 人转化 408，实验组 8164 人转化 498，帮我做显著性检验和 SRM 分流校验",
-                    "写一条 DuckDB SQL 查询 10 月和 11 月可观测队列的 D1、D7、D30 加权留存率",
+                    "11 月加购转化率是多少？",
+                    "为什么 11 月加购转化率下降？",
                 ],
                 "suggested_questions_after_answer": {"enabled": True},
             },
@@ -400,9 +449,6 @@ if __name__ == "__main__":
     out_text = yaml.safe_dump(dsl, allow_unicode=True, sort_keys=False)
     dst1 = Path(__file__).resolve().parent / "metricflow_chatflow.yml"
     dst1.write_text(out_text, encoding="utf-8")
-    dst2 = Path(r"C:\Users\23774\.gemini\antigravity\brain\3799e583-f3f7-4c68-8145-6e082011a9cd\browser_sandbox\uploads\metricflow_chatflow.yml")
-    dst2.parent.mkdir(parents=True, exist_ok=True)
-    dst2.write_text(out_text, encoding="utf-8")
     # Sanity-check parse
     parsed = yaml.safe_load(out_text)
     print(f"DSL_OK nodes={len(parsed['workflow']['graph']['nodes'])} edges={len(parsed['workflow']['graph']['edges'])}")
