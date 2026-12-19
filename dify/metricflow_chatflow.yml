@@ -85,8 +85,14 @@ workflow:
         - sys
         - query
         reasoning_mode: prompt
-        instruction: 从用户问题中提取 A/B 实验统计参数。若用户给了对照组和实验组样本量/转化数，mode 填 significance；否则填
+        instruction: '从用户问题中提取 A/B 实验统计参数。若用户给了对照组和实验组样本量/转化数，mode 填 significance；否则填
           sample_size。未提及的数字参数留空或填 0。
+
+          日流量只提取用户明确给出的、每天可进入两组实验的总样本量。如果明确给出每组每日样本量且两组相同，换算为两组合计。用户没给日流量时，daily_traffic
+          填 0，禁止使用 1、1200 或任何默认值。
+
+          明确问每组需要多少样本、样本总量或预计天数时，mode 必须是 sample_size。显著性水平 α 是规划输入，单凭它不能选 significance，也不能把计划日流量当作已观测样本。同时明确给出基线和目标转化率时，用目标减去基线得到绝对
+          MDE，单位用小数。'
         parameters:
         - name: mode
           type: string
@@ -110,7 +116,7 @@ workflow:
           required: false
         - name: daily_traffic
           type: number
-          description: 日均总流量，默认 1200
+          description: 用户明确给出的两组合计日均可用实验样本量。未提供则填 0。
           required: false
         - name: ctrl_n
           type: number
@@ -137,7 +143,7 @@ workflow:
         type: code
         title: Python 统计引擎 (Z检验/SRM)
         code_language: python3
-        code: "import math\nimport json\n\ndef norm_ppf(p):\n    a = [-39.69683028665376,\
+        code: "import math\nimport json\nimport re\n\ndef norm_ppf(p):\n    a = [-39.69683028665376,\
           \ 220.9460984245205, -275.9285104469687,\n         138.3577518672690, -30.66479806614716,\
           \ 2.506628277459239]\n    b = [-54.47609879822406, 161.5858368580409, -155.6989798598866,\n\
           \         66.80131188771972, -13.28068155288572]\n    c = [-0.007784894002430293,\
@@ -155,11 +161,14 @@ workflow:
           :\n            return default\n        return float(val)\n    except Exception:\n\
           \        return default\n\ndef main(mode: str, baseline_rate: float, mde:\
           \ float, alpha: float, power: float,\n         daily_traffic: float, ctrl_n:\
-          \ float, ctrl_conv: float, treat_n: float, treat_conv: float) -> dict:\n\
-          \    a = _num(alpha, 0.05)\n    if a <= 0 or a >= 1:\n        a = 0.05\n\
-          \    pw = _num(power, 0.80)\n    if pw <= 0 or pw >= 1:\n        pw = 0.80\n\
-          \n    cn = int(_num(ctrl_n, 0))\n    cc = int(_num(ctrl_conv, 0))\n    tn\
-          \ = int(_num(treat_n, 0))\n    tc = int(_num(treat_conv, 0))\n\n    if (mode\
+          \ float, ctrl_conv: float, treat_n: float, treat_conv: float, question:\
+          \ str = \"\") -> dict:\n    a = _num(alpha, 0.05)\n    if a <= 0 or a >=\
+          \ 1:\n        a = 0.05\n    pw = _num(power, 0.80)\n    if pw <= 0 or pw\
+          \ >= 1:\n        pw = 0.80\n\n    cn = int(_num(ctrl_n, 0))\n    cc = int(_num(ctrl_conv,\
+          \ 0))\n    tn = int(_num(treat_n, 0))\n    tc = int(_num(treat_conv, 0))\n\
+          \n    sizing_request = re.search(\n        r\"(?:每组|总共|一共).{0,8}(?:需要|需|要).{0,8}(?:多少|几).{0,8}(?:人|样本|个)\"\
+          \n        r\"|(?:计算|估算|测算|求).{0,8}(?:样本量|实验周期)\"\n        r\"|(?:预计|需要).{0,5}(?:几天|多少天)\"\
+          ,\n        question or \"\",\n    )\n    if not sizing_request and (mode\
           \ == \"significance\" or (cn > 0 and tn > 0)):\n        if cn <= 0 or tn\
           \ <= 0 or cc < 0 or tc < 0 or cc > cn or tc > tn:\n            return {\"\
           result\": json.dumps({\"error\": \"样本量或转化人数不合法，请提供对照组与实验组的样本量及转化人数。\"},\
@@ -187,15 +196,16 @@ workflow:
           \ 0.06\n    za = norm_ppf(1.0 - a / 2.0)\n    zb = norm_ppf(pw)\n    pb\
           \ = 0.5 * (p1 + p2)\n    num = (za * math.sqrt(2.0 * pb * (1.0 - pb)) +\
           \ zb * math.sqrt(p1*(1.0-p1) + p2*(1.0-p2))) ** 2\n    n_group = math.ceil(num\
-          \ / ((p2 - p1) ** 2))\n    total_n = n_group * 2\n    tr = max(int(_num(daily_traffic,\
-          \ 1200)), 1)\n    days = math.ceil(total_n / tr)\n    out = {\n        \"\
+          \ / ((p2 - p1) ** 2))\n    total_n = n_group * 2\n    out = {\n        \"\
           calc_type\": \"sample_size\",\n        \"baseline_rate_pct\": round(p1 *\
           \ 100, 2),\n        \"target_rate_pct\": round(p2 * 100, 2),\n        \"\
           mde_pp\": round(dm * 100, 2),\n        \"relative_lift_pct\": round((dm\
           \ / p1) * 100, 2),\n        \"alpha\": a,\n        \"power\": pw,\n    \
           \    \"n_per_group\": n_group,\n        \"total_sample\": total_n,\n   \
-          \     \"daily_traffic\": tr,\n        \"estimated_days\": days\n    }\n\
-          \    return {\"result\": json.dumps(out, ensure_ascii=False)}\n"
+          \ }\n    traffic = _num(daily_traffic, 0)\n    if math.isfinite(traffic)\
+          \ and traffic > 0:\n        out[\"daily_traffic\"] = traffic\n        out[\"\
+          estimated_days\"] = math.ceil(total_n / traffic)\n    return {\"result\"\
+          : json.dumps(out, ensure_ascii=False)}\n"
         variables:
         - variable: mode
           value_selector:
@@ -237,6 +247,10 @@ workflow:
           value_selector:
           - ab_extractor
           - treat_conv
+        - variable: question
+          value_selector:
+          - sys
+          - query
         outputs:
           result:
             type: string
@@ -255,18 +269,18 @@ workflow:
           variable_selector: []
         prompt_template:
         - role: system
-          text: '你是资深增长实验与统计分析专家。下方提供的是由 Python 统计引擎精确计算的结果 JSON（零大模型心算误差）。
+          text: '你负责把下面的 Python 计算结果转成简明的中文答复。只使用 JSON 中已给出的数值。
 
-            硬性规则：
+            - 样本量模式先报每组样本量和两组合计。JSON 没有 estimated_days 时，只报样本量。禁止补充或猜测假设的日流量、实验周期及其他建议。
 
-            1. 严禁修改、估算或篡改 Python 返回的任何数值；
+            - 样本量模式如果有 daily_traffic 和 estimated_days，再报按该两组合计日流量算出的预计天数。
 
-            2. 清晰呈现核心结论（样本量与周期，或显著性判定、95% CI 与 SRM 1:1 分流校验结论）；
+            - 显著性模式按用户的问题呈现差异、显著性、95% CI 和 SRM 结果。
 
-            3. 补充 2~3 条可落地的实验护栏建议（如退订率、负反馈率、人均时长监控）。
+            - JSON 有 error 时，明确说明还需要哪些可用输入。
 
 
-            【Python 精确计算结果】
+            【Python 计算结果】
 
             {{#ab_python.result#}}'
         - role: user

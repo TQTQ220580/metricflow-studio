@@ -48,8 +48,22 @@ QUERY_PROMPT = """用户询问已对账的指标时直接报数字和口径。�
 【知识库上下文】
 {{#context#}}""" + "\n\n" + WAREHOUSE_REFERENCE
 
-AB_PYTHON_CODE = '''import math
+AB_EXTRACTOR_INSTRUCTIONS = """从用户问题中提取 A/B 实验统计参数。若用户给了对照组和实验组样本量/转化数，mode 填 significance；否则填 sample_size。未提及的数字参数留空或填 0。
+日流量只提取用户明确给出的、每天可进入两组实验的总样本量。如果明确给出每组每日样本量且两组相同，换算为两组合计。用户没给日流量时，daily_traffic 填 0，禁止使用 1、1200 或任何默认值。
+明确问每组需要多少样本、样本总量或预计天数时，mode 必须是 sample_size。显著性水平 α 是规划输入，单凭它不能选 significance，也不能把计划日流量当作已观测样本。同时明确给出基线和目标转化率时，用目标减去基线得到绝对 MDE，单位用小数。"""
+
+AB_RESULT_PROMPT = """你负责把下面的 Python 计算结果转成简明的中文答复。只使用 JSON 中已给出的数值。
+- 样本量模式先报每组样本量和两组合计。JSON 没有 estimated_days 时，只报样本量。禁止补充或猜测假设的日流量、实验周期及其他建议。
+- 样本量模式如果有 daily_traffic 和 estimated_days，再报按该两组合计日流量算出的预计天数。
+- 显著性模式按用户的问题呈现差异、显著性、95% CI 和 SRM 结果。
+- JSON 有 error 时，明确说明还需要哪些可用输入。
+
+【Python 计算结果】
+{{#ab_python.result#}}"""
+
+AB_PYTHON_CODE = r'''import math
 import json
+import re
 
 def norm_ppf(p):
     a = [-39.69683028665376, 220.9460984245205, -275.9285104469687,
@@ -82,7 +96,7 @@ def _num(val, default):
         return default
 
 def main(mode: str, baseline_rate: float, mde: float, alpha: float, power: float,
-         daily_traffic: float, ctrl_n: float, ctrl_conv: float, treat_n: float, treat_conv: float) -> dict:
+         daily_traffic: float, ctrl_n: float, ctrl_conv: float, treat_n: float, treat_conv: float, question: str = "") -> dict:
     a = _num(alpha, 0.05)
     if a <= 0 or a >= 1:
         a = 0.05
@@ -95,7 +109,13 @@ def main(mode: str, baseline_rate: float, mde: float, alpha: float, power: float
     tn = int(_num(treat_n, 0))
     tc = int(_num(treat_conv, 0))
 
-    if (mode == "significance" or (cn > 0 and tn > 0)):
+    sizing_request = re.search(
+        r"(?:每组|总共|一共).{0,8}(?:需要|需|要).{0,8}(?:多少|几).{0,8}(?:人|样本|个)"
+        r"|(?:计算|估算|测算|求).{0,8}(?:样本量|实验周期)"
+        r"|(?:预计|需要).{0,5}(?:几天|多少天)",
+        question or "",
+    )
+    if not sizing_request and (mode == "significance" or (cn > 0 and tn > 0)):
         if cn <= 0 or tn <= 0 or cc < 0 or tc < 0 or cc > cn or tc > tn:
             return {"result": json.dumps({"error": "样本量或转化人数不合法，请提供对照组与实验组的样本量及转化人数。"}, ensure_ascii=False)}
         p1, p2 = cc / cn, tc / tn
@@ -142,8 +162,6 @@ def main(mode: str, baseline_rate: float, mde: float, alpha: float, power: float
     num = (za * math.sqrt(2.0 * pb * (1.0 - pb)) + zb * math.sqrt(p1*(1.0-p1) + p2*(1.0-p2))) ** 2
     n_group = math.ceil(num / ((p2 - p1) ** 2))
     total_n = n_group * 2
-    tr = max(int(_num(daily_traffic, 1200)), 1)
-    days = math.ceil(total_n / tr)
     out = {
         "calc_type": "sample_size",
         "baseline_rate_pct": round(p1 * 100, 2),
@@ -154,9 +172,11 @@ def main(mode: str, baseline_rate: float, mde: float, alpha: float, power: float
         "power": pw,
         "n_per_group": n_group,
         "total_sample": total_n,
-        "daily_traffic": tr,
-        "estimated_days": days
     }
+    traffic = _num(daily_traffic, 0)
+    if math.isfinite(traffic) and traffic > 0:
+        out["daily_traffic"] = traffic
+        out["estimated_days"] = math.ceil(total_n / traffic)
     return {"result": json.dumps(out, ensure_ascii=False)}
 '''
 
@@ -227,14 +247,14 @@ def build_dsl() -> dict:
                 "model": MODEL_CFG,
                 "query": ["sys", "query"],
                 "reasoning_mode": "prompt",
-                "instruction": "从用户问题中提取 A/B 实验统计参数。若用户给了对照组和实验组样本量/转化数，mode 填 significance；否则填 sample_size。未提及的数字参数留空或填 0。",
+                "instruction": AB_EXTRACTOR_INSTRUCTIONS,
                 "parameters": [
                     {"name": "mode", "type": "string", "description": "sample_size 或 significance", "required": True},
                     {"name": "baseline_rate", "type": "number", "description": "基线转化率（如 0.05 或 5）", "required": False},
                     {"name": "mde", "type": "number", "description": "最小可检测提升 MDE（如 0.01 或 1）", "required": False},
                     {"name": "alpha", "type": "number", "description": "显著性水平，默认 0.05", "required": False},
                     {"name": "power", "type": "number", "description": "统计功效，默认 0.80", "required": False},
-                    {"name": "daily_traffic", "type": "number", "description": "日均总流量，默认 1200", "required": False},
+                    {"name": "daily_traffic", "type": "number", "description": "用户明确给出的两组合计日均可用实验样本量。未提供则填 0。", "required": False},
                     {"name": "ctrl_n", "type": "number", "description": "对照组样本量", "required": False},
                     {"name": "ctrl_conv", "type": "number", "description": "对照组转化人数", "required": False},
                     {"name": "treat_n", "type": "number", "description": "实验组样本量", "required": False},
@@ -262,6 +282,7 @@ def build_dsl() -> dict:
                     {"variable": "ctrl_conv", "value_selector": ["ab_extractor", "ctrl_conv"]},
                     {"variable": "treat_n", "value_selector": ["ab_extractor", "treat_n"]},
                     {"variable": "treat_conv", "value_selector": ["ab_extractor", "treat_conv"]},
+                    {"variable": "question", "value_selector": ["sys", "query"]},
                 ],
                 "outputs": {"result": {"type": "string", "children": None}},
             },
@@ -278,7 +299,7 @@ def build_dsl() -> dict:
                 "prompt_template": [
                     {
                         "role": "system",
-                        "text": "你是资深增长实验与统计分析专家。下方提供的是由 Python 统计引擎精确计算的结果 JSON（零大模型心算误差）。\n硬性规则：\n1. 严禁修改、估算或篡改 Python 返回的任何数值；\n2. 清晰呈现核心结论（样本量与周期，或显著性判定、95% CI 与 SRM 1:1 分流校验结论）；\n3. 补充 2~3 条可落地的实验护栏建议（如退订率、负反馈率、人均时长监控）。\n\n【Python 精确计算结果】\n{{#ab_python.result#}}",
+                        "text": AB_RESULT_PROMPT,
                     },
                     {"role": "user", "text": "{{#sys.query#}}"},
                 ],
