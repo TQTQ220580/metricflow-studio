@@ -3,12 +3,9 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import sys
 import time
 from collections import Counter, defaultdict
-from datetime import date, datetime
-from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -16,87 +13,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from agent.pipeline import EcommerceDataAgent
-from agent.sql_sandbox import DEFAULT_DB, execute_sql
+from agent.sql_sandbox import DEFAULT_DB, QueryResult, execute_sql
+from eval.scoring import compare_results, load_contracts
 
 BENCHMARK_PATH = ROOT / "eval" / "benchmark_120.json"
 RESULTS_DIR = ROOT / "eval" / "results"
-
-
-def _normalize_cell(v: Any) -> Any:
-    if v is None:
-        return None
-    if isinstance(v, (bool,)):
-        return v
-    if isinstance(v, (int, float, Decimal)):
-        f = float(v)
-        if math.isnan(f) or math.isinf(f):
-            return str(f)
-        return f
-    if isinstance(v, (date, datetime)):
-        return v.isoformat()
-    s = str(v).strip().lower()
-    # Try numeric parse for string-encoded numbers
-    try:
-        return float(s)
-    except ValueError:
-        return s
-
-
-def _cell_match(a: Any, b: Any, rel_tol: float = 1e-2, abs_tol: float = 0.05) -> bool:
-    na, nb = _normalize_cell(a), _normalize_cell(b)
-    if na is None and nb is None:
-        return True
-    if isinstance(na, (int, float)) and isinstance(nb, (int, float)):
-        if math.isclose(na, nb, rel_tol=rel_tol, abs_tol=abs_tol):
-            return True
-        # Handle decimal vs percentage representation (e.g. 0.4759 vs 47.59)
-        if abs(na) <= 1.0 and abs(nb) > 1.0 and math.isclose(na * 100.0, nb, rel_tol=rel_tol, abs_tol=0.1):
-            return True
-        if abs(nb) <= 1.0 and abs(na) > 1.0 and math.isclose(na, nb * 100.0, rel_tol=rel_tol, abs_tol=0.1):
-            return True
-        return False
-    return str(na) == str(nb)
-
-
-def results_equivalent(pred_rows: list[tuple], gold_rows: list[tuple]) -> bool:
-    """Compare query results invariant to column names and minor floating/order differences."""
-    if len(pred_rows) != len(gold_rows):
-        return False
-    if not gold_rows:
-        return True
-
-    # Each gold row's values must appear in the corresponding predicted row (allows extra helper cols)
-    def row_matches(p_row: tuple, g_row: tuple) -> bool:
-        p_vals = list(p_row)
-        used = [False] * len(p_vals)
-        for gv in g_row:
-            found = False
-            for idx, pv in enumerate(p_vals):
-                if not used[idx] and _cell_match(pv, gv):
-                    used[idx] = True
-                    found = True
-                    break
-            if not found:
-                return False
-        return True
-
-    # Direct ordered match first
-    if all(row_matches(pr, gr) for pr, gr in zip(pred_rows, gold_rows)):
-        return True
-    # Unordered match fallback for small result sets
-    if len(gold_rows) <= 25:
-        used_p = [False] * len(pred_rows)
-        for gr in gold_rows:
-            matched = False
-            for idx, pr in enumerate(pred_rows):
-                if not used_p[idx] and row_matches(pr, gr):
-                    used_p[idx] = True
-                    matched = True
-                    break
-            if not matched:
-                return False
-        return True
-    return False
 
 
 def classify_bad_case(item: dict, pred_sql: str, pred_ok: bool, pred_error: str | None, pred_row_count: int, gold_row_count: int) -> str:
@@ -119,6 +40,36 @@ def classify_bad_case(item: dict, pred_sql: str, pred_ok: bool, pred_error: str 
     return "aggregation_or_value_mismatch"
 
 
+def result_bad_case(question: dict, prediction: QueryResult, gold: QueryResult, mismatch: str | None) -> str | None:
+    if mismatch is None or mismatch in {"column_contract_mismatch", "ordered_result_mismatch"}:
+        return mismatch
+    return classify_bad_case(
+        question, prediction.sql, prediction.ok, prediction.error, prediction.row_count, gold.row_count
+    )
+
+
+def summarize_records(records: list[dict]) -> dict:
+    n = len(records)
+    tier_stats: dict[str, list[bool]] = defaultdict(list)
+    for record in records:
+        tier_stats[record["tier"]].append(record["exact_match"])
+
+    return {
+        "n_questions": n,
+        "exec_success_pct": round(100.0 * sum(row["exec_ok"] for row in records) / n, 2),
+        "exec_accuracy_pct": round(100.0 * sum(row["exact_match"] for row in records) / n, 2),
+        "avg_latency_ms": round(sum(row["latency_ms"] for row in records) / n, 1),
+        "avg_prompt_tokens": round(sum(row["prompt_tokens"] for row in records) / n, 1),
+        "total_cost_cny": round(sum(row["cost_cny"] for row in records), 4),
+        "repaired_success_count": sum(row["repair_rounds"] > 0 and row["exact_match"] for row in records),
+        "tier_accuracy_pct": {
+            tier: round(100.0 * sum(matches) / len(matches), 2)
+            for tier, matches in sorted(tier_stats.items())
+        },
+        "bad_cases": dict(Counter(row["bad_case"] for row in records if row["bad_case"])),
+    }
+
+
 def run_evaluation(versions: list[str], limit: int | None = None, model: str | None = None) -> dict:
     questions = json.loads(BENCHMARK_PATH.read_text(encoding="utf-8"))
     if limit:
@@ -133,6 +84,7 @@ def run_evaluation(versions: list[str], limit: int | None = None, model: str | N
         questions = sampled[:limit]
 
     agent = EcommerceDataAgent(db_path=DEFAULT_DB, model=model)
+    contracts = load_contracts()
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     # Pre-execute gold SQLs once
@@ -148,20 +100,14 @@ def run_evaluation(versions: list[str], limit: int | None = None, model: str | N
     for ver in versions:
         print(f"\n=== Running {ver} on {len(questions)} questions (model={agent.model}) ===")
         records = []
-        tier_stats: dict[str, list[bool]] = defaultdict(list)
-        bad_cases = Counter()
 
         for idx, q in enumerate(questions, 1):
             try:
                 resp = agent.ask(q["question"], version=ver, with_insight=False)
                 gres = gold_cache[q["id"]]
                 exec_ok = resp.result.ok
-                exact = exec_ok and results_equivalent(resp.result.rows, gres.rows)
-                bc = None if exact else classify_bad_case(
-                    q, resp.sql, exec_ok, resp.result.error, resp.result.row_count, gres.row_count
-                )
-                if bc:
-                    bad_cases[bc] += 1
+                mismatch = compare_results(resp.result, gres, contracts.get(q["id"]))
+                bc = result_bad_case(q, resp.result, gres, mismatch)
                 rec = {
                     "id": q["id"],
                     "tier": q["tier"],
@@ -170,7 +116,8 @@ def run_evaluation(versions: list[str], limit: int | None = None, model: str | N
                     "gold_sql": q["gold_sql"],
                     "pred_sql": resp.sql,
                     "exec_ok": exec_ok,
-                    "exact_match": exact,
+                    "exact_match": mismatch is None,
+                    "result_mismatch": mismatch,
                     "bad_case": bc,
                     "error": resp.result.error,
                     "repair_rounds": resp.repair_rounds,
@@ -180,8 +127,7 @@ def run_evaluation(versions: list[str], limit: int | None = None, model: str | N
                     "cost_cny": resp.cost_cny,
                 }
             except Exception as exc:
-                bad_cases["api_error"] += 1
-                if bad_cases["api_error"] <= 2:
+                if sum(row["bad_case"] == "api_error" for row in records) < 2:
                     print(f"  [WARN {ver} {q['id']}] API call failed: {exc}")
                 rec = {
                     "id": q["id"],
@@ -199,37 +145,17 @@ def run_evaluation(versions: list[str], limit: int | None = None, model: str | N
                     "cost_cny": 0.0,
                 }
             records.append(rec)
-            tier_stats[q["tier"]].append(rec["exact_match"])
             if idx % 10 == 0 or idx == len(questions):
                 acc_so_far = 100.0 * sum(r["exact_match"] for r in records) / len(records)
                 print(f"  [{ver}] {idx}/{len(questions)} done | running accuracy: {acc_so_far:.1f}%")
 
-        n = len(records)
-        exec_rate = 100.0 * sum(r["exec_ok"] for r in records) / n
-        ex_acc = 100.0 * sum(r["exact_match"] for r in records) / n
-        avg_lat = sum(r["latency_ms"] for r in records) / n
-        avg_ptok = sum(r["prompt_tokens"] for r in records) / n
-        tot_cost = sum(r["cost_cny"] for r in records)
-        repaired_cnt = sum(1 for r in records if r["repair_rounds"] > 0 and r["exact_match"])
-
         all_records[ver] = records
-        summary[ver] = {
-            "n_questions": n,
-            "exec_success_pct": round(exec_rate, 2),
-            "exec_accuracy_pct": round(ex_acc, 2),
-            "avg_latency_ms": round(avg_lat, 1),
-            "avg_prompt_tokens": round(avg_ptok, 1),
-            "total_cost_cny": round(tot_cost, 4),
-            "repaired_success_count": repaired_cnt,
-            "tier_accuracy_pct": {
-                t: round(100.0 * sum(v) / len(v), 2) for t, v in sorted(tier_stats.items())
-            },
-            "bad_cases": dict(bad_cases),
-        }
+        summary[ver] = summarize_records(records)
 
     payload = {
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "model": agent.model,
+        "scoring": "field_contract_v1",
         "summary": summary,
         "records": all_records,
     }
@@ -247,6 +173,8 @@ def _write_markdown_report(payload: dict, out_path: Path) -> None:
     lines = [
         f"# Text-to-SQL 评测报告（模型：{payload['model']}）",
         f"> 评测时间：{payload['generated_at']} ｜ 题目数：{s[vers[0]]['n_questions']}",
+        "",
+        payload.get("report_note", "评分规则：按业务字段匹配并核对单位、精度和排序。"),
         "",
         "## 1. 核心指标消融对比（V0 → V1 → V2）",
         "",

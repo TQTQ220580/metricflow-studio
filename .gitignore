@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 .env
 data/studio.db
+eval/results/
 .DS_Store
 *.log
 user_behavior_data.txt

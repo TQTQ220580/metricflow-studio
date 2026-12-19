@@ -118,7 +118,7 @@ def run_chatbi_query(
             api_key=effective_key,
             base_url=(base_url or "").strip() or None,
         )
-        resp = agent.ask(question, version=version, generate_insight=True)
+        resp = agent.ask(question, version=version, with_insight=True)
         return {
             "mode": "llm_live",
             "version": resp.version,

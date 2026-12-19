@@ -1,0 +1,148 @@
+# Keys are gold field names. Alias lists declare the same business field,
+# independently of its output position. Unit conversions are explicit.
+# Gold SQL and the original questions remain unchanged for archived replay.
+ordered: [Q005, Q010, Q014, Q016, Q017, Q019, Q023, Q026, Q034, Q042,
+          Q043, Q050, Q052, Q055, Q076, Q078, Q092, Q098, Q104, Q105, Q116]
+questions:
+  Q001: {aliases: {active_users: [mau]}}
+  Q003: {aliases: {total_purchases: [total_purchase_events]}}
+  Q008:
+    aliases: {buyer_rate: [buyer_rate_pct]}
+    percent_aliases: [buyer_rate_pct]
+    tolerances: {buyer_rate: 0.0000505}
+  Q010: {aliases: {carted: [carted_sessions]}}
+  Q012: {aliases: {low_days: [days_below_45pct, low_conversion_days]}}
+  Q013: {aliases: {views: [total_views], amount: [total_recorded_amount]}}
+  Q014: {aliases: {amount: [total_amount, total_recorded_amount, recorded_amount]}}
+  Q015: {aliases: {purchases: [total_purchases], amount: [total_recorded_amount]}}
+  Q016: {aliases: {amount: [recorded_amount]}}
+  Q017: {aliases: {amount: [total_recorded_amount, recorded_amount]}}
+  Q018: {aliases: {purchases: [total_purchases], amount: [total_recorded_amount]}}
+  Q019: {aliases: {views: [total_views]}}
+  Q020: {aliases: {total_buyers: [total_users, total_historical_buyers]}}
+  Q021: {aliases: {users: [total_users]}}
+  Q022: {aliases: {users: [buyers]}}
+  Q024: {tolerances: {roc_auc: 0.0000501, average_precision: 0.0000501}}
+  Q026: {optional: [mean_shap], tolerances: {mean_abs_shap: 0.0000501}}
+  Q030:
+    aliases: {retention_pct: [retention_rate]}
+    ratio_aliases: [retention_rate]
+  Q031: {aliases: {amount_mom_pct: [amount_mom_growth_pct], mau_mom_pct: [active_users_mom_growth_pct, mau_mom_growth_pct]}}
+  Q032: {aliases: {delta_usd: [change_usd, amount_per_buyer_change], delta_pct: [pct_change, change_pct]}}
+  Q036: {aliases: {electronics_share_pct: [electronics_amount_pct, electronics_amount_share_pct]}}
+  Q037: &monthly_amount
+    aliases: {oct_amt: [oct_amount], nov_amt: [nov_amount], mom_pct: [mom_growth_rate, mom_growth_pct]}
+    ratio_aliases: [mom_growth_rate]
+  Q038: {aliases: {amt_share_pct: [amount_share_pct], buy_share_pct: [purchases_share_pct]}}
+  Q039: {aliases: {delta_amt: [net_change, net_increase]}}
+  Q040: {aliases: {top2_share_pct: [apple_samsung_share_pct, combined_share_pct]}}
+  Q041: *monthly_amount
+  Q043:
+    aliases: {view_to_cart_pct: [view_to_cart_rate]}
+    ratio_aliases: [view_to_cart_rate]
+  Q044: {aliases: {users: [total_users], share_pct: [pct_of_buyers, user_share_pct]}}
+  Q045: {aliases: {share_pct: [user_share_pct]}}
+  Q046: {aliases: {weighted_recency: [weighted_avg_median_recency_days, weighted_median_recency_days], weighted_amount: [weighted_avg_median_amount, weighted_median_amount]}}
+  Q047: {aliases: {qa_purchases: [qa_purchase_events], kpi_purchases: [kpi_purchase_events]}}
+  Q048: {tolerances: {diff_pct: 0.0000501}}
+  Q049: {aliases: {event_day: [day]}}
+  Q050:
+    aliases: {d1_pct: [d1_retention_rate, d1_retention_pct]}
+    ratio_aliases: [d1_retention_rate]
+  Q051:
+    aliases: {dow: [weekday], avg_amount: [avg_daily_recorded_amount, avg_daily_amount], avg_dau: [avg_daily_dau]}
+    tolerances: {avg_dau: 0.5000001}
+  Q052: {aliases: {hr: [hour_of_day], purchases: [total_purchase_events]}}
+  Q053:
+    aliases: {auc_gain: [roc_auc_lift, roc_auc_gain], ap_gain: [average_precision_lift, average_precision_gain]}
+    tolerances: {auc_gain: 0.0000501, ap_gain: 0.0000501}
+  Q054: {aliases: {importance_pct: [pct_of_total, importance_share_pct]}}
+  Q055: {optional: [purchases], aliases: {amount: [total_amount, recorded_amount]}}
+  Q056:
+    aliases: {amount: [recorded_amount], share_pct: [amount_share, amount_share_pct]}
+    ratio_aliases: [amount_share]
+  Q057: {aliases: {delta_pp: [change_pp, view_to_buy_pct_change_pp, diff_pp]}}
+  Q058: {aliases: {cat_missing_pct: [missing_category_pct], brand_missing_pct: [missing_brand_pct]}}
+  Q059:
+    aliases: {views: [total_view_events], carts: [total_cart_events], purchases: [total_purchase_events], cart_event_pct: [cart_event_share, cart_event_share_pct]}
+    ratio_aliases: [cart_event_share]
+  Q060: {aliases: {traffic_share_pct: [traffic_effect_pct_of_actual_change]}}
+  Q061: {aliases: {cart_to_buy_pct: [nov_cart_to_buy_pct], buyer_rate_pct: [nov_buyer_rate_pct]}}
+  Q062: {aliases: {clean_pct: [cleaned_cart_to_buy_pct, nov_excl_14_17_cart_to_buy_pct, nov_clean_pct], lift_pp: [diff_pp]}}
+  Q063: {aliases: {real_loss_pp: [real_drop_pct_points]}}
+  Q064:
+    aliases: {weighted_pct: [weighted_cart_to_buy_rate, cart_to_buy_pct]}
+    ratio_aliases: [weighted_cart_to_buy_rate]
+  Q065: {aliases: {weighted_pct: [weighted_cart_to_buy_pct, cart_to_buy_pct]}}
+  Q066:
+    aliases: {weighted_pct: [weighted_cart_to_buy_pct, cart_to_buy_pct]}
+    labels: {period: {anomaly_4days: anomaly_4d}}
+  Q067: {aliases: {cohorts: [observable_cohorts], weighted_ret_pct: [weighted_retention_pct]}}
+  Q068: {aliases: {d1_weighted_pct: [d1_retention_pct, weighted_d1_retention_pct]}}
+  Q069: {aliases: {unobservable_d30: [unobservable_cohorts, unobservable_d30_cohorts]}}
+  Q070: {aliases: {d7_pct: [d7_retention_pct, weighted_d7_retention_pct]}}
+  Q071: {aliases: {nov_d7_pct: [d7_weighted_retention_pct, d7_retention_pct, weighted_d7_retention_pct]}}
+  Q072: {aliases: {zero_buy_hours: [zero_purchase_hours, anomaly_hours], cart_events: [total_cart_events]}}
+  Q073: {optional: [affected_carts], aliases: {zero_hours: [zero_purchase_hours, anomaly_hours]}}
+  Q074: {aliases: {oct_zero_hours: [anomaly_hours, zero_purchase_hours]}}
+  Q075: {tolerances: {residual: 0.000000501}}
+  Q076: {aliases: {amount: [recorded_amount]}}
+  Q077: {aliases: {purchases: [total_purchases], amount: [total_recorded_amount, recorded_amount]}}
+  Q078: {aliases: {amount: [recorded_amount, total_recorded_amount]}}
+  Q079: {aliases: {unknown_cat_pct: [unknown_amount_pct, unknown_share_pct]}}
+  Q080: {zero_flags: {cart_diff: carted_match, buy_diff: purchased_match}}
+  Q081: {aliases: {excluded_cart_share_pct: [pct, excluded_carted_pct, excluded_carted_share_pct]}}
+  Q082: {aliases: {top10_pct: [top_10pct_buy_pct], base_pct: [base_rate_pct], diff_pp: [lift_pp]}}
+  Q083: {aliases: {per_order: [amount_per_purchase_event], per_buyer: [amount_per_buyer]}}
+  Q084: {aliases: {orders_per_buyer: [purchase_events_per_buyer]}}
+  Q085: {aliases: {clean_amt_per_buyer: [weighted_amount_per_buyer, amount_per_buyer_excl_14_17]}}
+  Q087: {optional: [mean_abs_shap, mean_shap]}
+  Q088:
+    aliases: {v2b_pct: [view_to_buy_rate, view_to_buy_pct]}
+    ratio_aliases: [view_to_buy_rate]
+  Q089: {aliases: {total_dedup_amount: [total_amount_one_per_match]}}
+  Q091: {aliases: {start_utc: [window_start, gap_start_utc, window_start_utc], end_utc: [window_end, gap_end_utc, window_end_utc], cart_events: [affected_cart_events]}}
+  Q092: {aliases: {diff_vs_oct: [diff_vs_oct_pct_pts, diff_vs_oct_pp]}}
+  Q093: {aliases: {excl_15_only_pct: [cart_to_buy_pct, nov_exclude_15_only_pct]}}
+  Q094:
+    aliases: {pct: [cart_to_buy_pct]}
+    labels:
+      scope: {nov_exclude_15: excl_11_15, nov_exclude_14_17: excl_11_14_17, full_november: nov_full, exclude_1115: excl_11_15, exclude_1114_1117: excl_11_14_17}
+    wide:
+      label_field: scope
+      value_field: pct
+      value_columns: {nov_full_pct: nov_full, nov_exclude_15_pct: excl_11_15, nov_exclude_14_17_pct: excl_11_14_17}
+  Q095: {aliases: {cart_to_buy_ratio: [cart_to_purchase_ratio]}}
+  Q096: {optional: [cart_events]}
+  Q097: {optional: [cart_events, purchase_events], aliases: {hour_utc: [first_nonzero_purchase_hour, first_recovery_hour]}}
+  Q098: {optional: [cart_events]}
+  Q099:
+    aliases: {grp: [bucket, group_label], d1_pct: [d1_rate, d1_retention_pct]}
+    labels: {grp: {top3: top, bottom3: bottom}}
+    ratio_aliases: [d1_rate]
+  Q100: {aliases: {d1_to_d7_pp: [d1_to_d7_decay_pp], d7_to_d30_pp: [d7_to_d30_decay_pp]}}
+  Q102: {aliases: {share_of_dormant_pct: [pct_of_segment, pct_of_dormant, share_pct]}}
+  Q103: {optional: [median_amount, median_recency_days], aliases: {share_pct: [pct, pct_of_potential, user_share_pct]}}
+  Q104: {aliases: {delta_amt: [net_change], share_of_growth_pct: [pct_of_total, share_of_total_pct]}}
+  Q105: {aliases: {delta_amt: [net_increase]}}
+  Q106: {aliases: {oct_share_pct: [oct_high_share_pct], nov_share_pct: [nov_high_share_pct], diff_pp: [share_change_pp]}}
+  Q107: {aliases: {peak_multiple: [ratio, promo_vs_avg_multiple]}}
+  Q108: {aliases: {promo_3d_share_pct: [pct_of_month, pct]}}
+  Q109:
+    aliases: {top10_users: [top_10pct_users], expected_buyers: [expected_buyers_7d, expected_top10pct_buyers]}
+    tolerances: {top10_users: 0, expected_buyers: 0}
+  Q110: {aliases: {top2_shap_pct: [pct, top2_share_pct]}}
+  Q111: {aliases: {v2c_diff_pp: [view_to_cart_pct_change, pct_point_change, diff_pp], daily_cart_multiple: [nov_vs_oct_daily_carted_ratio, nov_vs_oct_daily_avg_ratio]}}
+  Q112:
+    aliases: {avg_order_val: [avg_amount_per_purchase_event]}
+    labels: {period: {peak_11_17: promo_peak, baseline_11_04_11_10: normal_week}}
+    wide:
+      label_field: period
+      value_field: avg_order_val
+      value_columns: {peak_avg_amount_per_event: promo_peak, normal_avg_amount_per_event: normal_week}
+  Q113: {aliases: {anomaly_cart_pct: [pct_of_nov_cart_events, anomaly_cart_share_pct]}}
+  Q114: {aliases: {avg_pct: [avg_cart_to_buy_pct], sd_pct: [std_cart_to_buy_pct, std_pct], min_pct: [min_cart_to_buy_pct], max_pct: [max_cart_to_buy_pct]}}
+  Q115: {aliases: {avg_pct: [mean_cart_to_buy_pct, mean_pct], sd_pct: [std_cart_to_buy_pct, stddev_pct]}}
+  Q116:
+    aliases: {views: [total_views], carts: [total_carts], purchases: [total_purchases], buy_per_cart_pct: [cart_to_buy_rate, cart_to_buy_pct]}
+    ratio_aliases: [cart_to_buy_rate]

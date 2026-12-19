@@ -55,7 +55,7 @@ def validate_readonly_sql(sql: str) -> str | None:
     return None
 
 
-def execute_sql(sql: str, db_path: Path = DEFAULT_DB, max_rows: int = 200) -> QueryResult:
+def execute_sql(sql: str, db_path: Path = DEFAULT_DB, max_rows: int | None = 200) -> QueryResult:
     cleaned_sql = extract_sql(sql)
     guard_err = validate_readonly_sql(cleaned_sql)
     if guard_err:
@@ -67,7 +67,7 @@ def execute_sql(sql: str, db_path: Path = DEFAULT_DB, max_rows: int = 200) -> Qu
         con = duckdb.connect(str(db_path), read_only=True)
         cur = con.execute(cleaned_sql)
         cols = [d[0] for d in (cur.description or [])]
-        fetched = cur.fetchmany(max_rows)
+        fetched = cur.fetchall() if max_rows is None else cur.fetchmany(max_rows)
         elapsed = (time.perf_counter() - t0) * 1000
         return QueryResult(
             ok=True,
